@@ -14,6 +14,10 @@ RUNS = ROOT / "evals" / "runs"
 REPO = ROOT / "data" / "fastapi"
 
 PROMPT_VERSION = "v1"
+# Nemotron reasons by default and reasoning counts toward max_tokens: some calls spent
+# all 4096 tokens reasoning and returned nothing ("effort": "low" was ignored).
+# Off for every call in both modes, so the pilot compares retrieval, not reasoning.
+REASONING = {"enabled": False}
 MAX_TOKENS = 4096
 CLOSED_BOOK = (
     "You answer questions about FastAPI 0.165.0. "
@@ -48,11 +52,11 @@ def load_questions(ids: list[str] | None) -> list[dict]:
 def generate_with_retry(client: LLMClient, prompt: str, **kwargs):
     for attempt in range(3):
         try:
-            return client.generate(prompt, **kwargs)
+            return client.generate(prompt, reasoning=REASONING, max_tokens=MAX_TOKENS, **kwargs)
         except RateLimitError:
             if attempt == 2:
                 raise
-            time.sleep(30)  # wait a bit before retrying
+            time.sleep(30)
 
 
 def run_closed_book(client: LLMClient, q: dict) -> dict:
@@ -61,14 +65,13 @@ def run_closed_book(client: LLMClient, q: dict) -> dict:
         "mode": "closed-book",
         "model": client.model,
         "prompt_version": PROMPT_VERSION,
+        "reasoning": REASONING,
         "question": q["question"],
         "correct": None,
     }
 
     try:
-        response = generate_with_retry(
-            client, q["question"], system=CLOSED_BOOK, max_tokens=MAX_TOKENS
-        )
+        response = generate_with_retry(client, q["question"], system=CLOSED_BOOK)
     except LLMError as e:
         record.update(
             {
@@ -117,6 +120,7 @@ def run_ripgrep(client: LLMClient, q: dict) -> dict:
         "mode": "ripgrep",
         "model": client.model,
         "prompt_version": PROMPT_VERSION,
+        "reasoning": REASONING,
         "question": q["question"],
         "correct": None,
         "citations_supported": None,
@@ -135,7 +139,6 @@ def run_ripgrep(client: LLMClient, q: dict) -> dict:
             client,
             PATTERNS_PROMPT.format(question=q["question"]),
             json_mode=True,
-            max_tokens=MAX_TOKENS,
         )
         record["patterns"] = parse_patterns(p.text)
 
@@ -143,7 +146,7 @@ def run_ripgrep(client: LLMClient, q: dict) -> dict:
         record["snippets"] = [asdict(s) for s in snippets]
 
         prompt = f"Question: {q['question']}\n\nSnippets:\n{format_snippets(snippets)}"
-        a = generate_with_retry(client, prompt, system=RIPGREP_SYSTEM, max_tokens=MAX_TOKENS)
+        a = generate_with_retry(client, prompt, system=RIPGREP_SYSTEM)
         record["answer"] = a.text
         record.update(
             {

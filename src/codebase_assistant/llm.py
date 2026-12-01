@@ -63,6 +63,7 @@ class LLMClient:
         temperature: float = 0.0,
         max_tokens: int = 1024,
         json_mode: bool = False,
+        reasoning: dict | None = None,
     ) -> LLMResponse:
         messages = []
         if system is not None:
@@ -77,6 +78,8 @@ class LLMClient:
         }
         if json_mode:
             body["response_format"] = {"type": "json_object"}
+        if reasoning is not None:
+            body["reasoning"] = reasoning
 
         start = time.perf_counter()
 
@@ -110,7 +113,9 @@ class LLMClient:
         except (KeyError, IndexError, TypeError) as e:
             raise LLMError(f"Unexpected response shape: {str(data)[:300]}") from e
         if not text:
-            raise LLMError("Model returned empty content")
+            # finish_reason "length" = the token budget ran out (often on hidden reasoning)
+            finish = data["choices"][0].get("finish_reason")
+            raise LLMError(f"Model returned empty content (finish_reason={finish})")
 
         # Did we get the model we asked for?
         returned_model = data.get("model", "")
