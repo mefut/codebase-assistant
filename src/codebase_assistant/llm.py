@@ -19,6 +19,11 @@ class LLMResponse:
     completion_tokens: int
     latency_ms: float
     cost_usd: float | None
+    # The model's hidden thinking, when the provider returns it. Kept so a wrong
+    # answer can be traced back to how the model reasoned its way there.
+    reasoning: str | None = None
+    reasoning_tokens: int | None = None
+    finish_reason: str | None = None
 
 
 class LLMError(Exception):
@@ -123,6 +128,8 @@ class LLMClient:
             raise LLMError(f"Asked for {self.model}, got {returned_model!r}")
 
         usage = data.get("usage") or {}
+        details = usage.get("completion_tokens_details") or {}
+        choice = data["choices"][0]
         return LLMResponse(
             text=text,
             model=returned_model,
@@ -130,6 +137,9 @@ class LLMClient:
             completion_tokens=usage.get("completion_tokens", 0),
             latency_ms=elapsed_ms,
             cost_usd=usage.get("cost"),
+            reasoning=choice["message"].get("reasoning"),
+            reasoning_tokens=details.get("reasoning_tokens"),
+            finish_reason=choice.get("finish_reason"),
         )
 
 

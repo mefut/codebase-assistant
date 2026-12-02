@@ -14,11 +14,8 @@ RUNS = ROOT / "evals" / "runs"
 REPO = ROOT / "data" / "fastapi"
 
 PROMPT_VERSION = "v1"
-# Nemotron reasons by default and reasoning counts toward max_tokens: some calls spent
-# all 4096 tokens reasoning and returned nothing ("effort": "low" was ignored).
-# Off for every call in both modes, so the pilot compares retrieval, not reasoning.
-REASONING = {"enabled": False}
-MAX_TOKENS = 4096
+REASONING = {"off": {"enabled": False}, "on": {"enabled": True}}
+MAX_TOKENS = 16384
 CLOSED_BOOK = (
     "You answer questions about FastAPI 0.165.0. "
     "If FastAPI has no such feature, say so plainly. Answer in at most 5 sentences."
@@ -52,46 +49,48 @@ def load_questions(ids: list[str] | None) -> list[dict]:
 def generate_with_retry(client: LLMClient, prompt: str, **kwargs):
     for attempt in range(3):
         try:
-            return client.generate(prompt, reasoning=REASONING, max_tokens=MAX_TOKENS, **kwargs)
+            return client.generate(prompt, max_tokens=MAX_TOKENS, **kwargs)
         except RateLimitError:
             if attempt == 2:
                 raise
             time.sleep(30)
 
 
-def run_closed_book(client: LLMClient, q: dict) -> dict:
+def run_closed_book(client: LLMClient, q: dict, reasoning: dict) -> dict:
     record = {
         "id": q["id"],
         "mode": "closed-book",
         "model": client.model,
         "prompt_version": PROMPT_VERSION,
-        "reasoning": REASONING,
+        "reasoning": reasoning,
         "question": q["question"],
         "correct": None,
+        "answer": None,
+        "error": None,
+        "latency_s": None,
+        "prompt_tokens": None,
+        "completion_tokens": None,
+        "reasoning_tokens": None,
+        "cost_usd": None,
+        "answer_reasoning": None,
     }
 
     try:
-        response = generate_with_retry(client, q["question"], system=CLOSED_BOOK)
-    except LLMError as e:
-        record.update(
-            {
-                "answer": None,
-                "error": str(e),
-                "latency_s": None,
-                "prompt_tokens": None,
-                "completion_tokens": None,
-                "cost_usd": None,
-            }
+        response = generate_with_retry(
+            client, q["question"], system=CLOSED_BOOK, reasoning=reasoning
         )
+    except LLMError as e:
+        record["error"] = str(e)
     else:
         record.update(
             {
                 "answer": response.text,
-                "error": None,
                 "latency_s": round(response.latency_ms / 1000, 2),
                 "prompt_tokens": response.prompt_tokens,
                 "completion_tokens": response.completion_tokens,
+                "reasoning_tokens": response.reasoning_tokens,
                 "cost_usd": response.cost_usd,
+                "answer_reasoning": response.reasoning,
             }
         )
     return record
@@ -114,13 +113,13 @@ def format_snippets(snippets) -> str:
     return "\n\n".join(f"--- {s.path}:{s.start_line}-{s.end_line} ---\n{s.text}" for s in snippets)
 
 
-def run_ripgrep(client: LLMClient, q: dict) -> dict:
+def run_ripgrep(client: LLMClient, q: dict, reasoning: dict) -> dict:
     record = {
         "id": q["id"],
         "mode": "ripgrep",
         "model": client.model,
         "prompt_version": PROMPT_VERSION,
-        "reasoning": REASONING,
+        "reasoning": reasoning,
         "question": q["question"],
         "correct": None,
         "citations_supported": None,
@@ -131,7 +130,10 @@ def run_ripgrep(client: LLMClient, q: dict) -> dict:
         "latency_s": None,
         "prompt_tokens": None,
         "completion_tokens": None,
+        "reasoning_tokens": None,
         "cost_usd": None,
+        "pattern_reasoning": None,
+        "answer_reasoning": None,
     }
 
     try:
@@ -139,21 +141,25 @@ def run_ripgrep(client: LLMClient, q: dict) -> dict:
             client,
             PATTERNS_PROMPT.format(question=q["question"]),
             json_mode=True,
+            reasoning=reasoning,
         )
+        record["pattern_reasoning"] = p.reasoning
         record["patterns"] = parse_patterns(p.text)
 
         snippets = build_snippets(record["patterns"], REPO)
         record["snippets"] = [asdict(s) for s in snippets]
 
         prompt = f"Question: {q['question']}\n\nSnippets:\n{format_snippets(snippets)}"
-        a = generate_with_retry(client, prompt, system=RIPGREP_SYSTEM)
+        a = generate_with_retry(client, prompt, system=RIPGREP_SYSTEM, reasoning=reasoning)
         record["answer"] = a.text
         record.update(
             {
                 "latency_s": round((p.latency_ms + a.latency_ms) / 1000, 2),
                 "prompt_tokens": p.prompt_tokens + a.prompt_tokens,
                 "completion_tokens": p.completion_tokens + a.completion_tokens,
+                "reasoning_tokens": (p.reasoning_tokens or 0) + (a.reasoning_tokens or 0),
                 "cost_usd": (p.cost_usd or 0) + (a.cost_usd or 0),
+                "answer_reasoning": a.reasoning,
             }
         )
     except (LLMError, ValueError, KeyError, TypeError, RuntimeError) as e:
@@ -167,18 +173,21 @@ RUNNERS = {"closed-book": run_closed_book, "ripgrep": run_ripgrep}
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--mode", choices=list(RUNNERS), required=True)
+    parser.add_argument("--reasoning", choices=list(REASONING), required=True)
     parser.add_argument("--ids", help="comma-separated, e.g. q13,q16")
     args = parser.parse_args()
 
     ids = args.ids.split(",") if args.ids else None
     questions = load_questions(ids)
+    reasoning = REASONING[args.reasoning]
 
     RUNS.mkdir(parents=True, exist_ok=True)
-    out_path = RUNS / f"{datetime.now():%Y%m%d-%H%M%S}_{args.mode}.jsonl"
+    stamp = f"{datetime.now():%Y%m%d-%H%M%S}"
+    out_path = RUNS / f"{stamp}_{args.mode}_reasoning-{args.reasoning}.jsonl"
 
-    with LLMClient() as client, out_path.open("w", encoding="utf-8") as f:
+    with LLMClient(timeout_s=600) as client, out_path.open("w", encoding="utf-8") as f:
         for q in questions:
-            record = RUNNERS[args.mode](client, q)
+            record = RUNNERS[args.mode](client, q, reasoning)
             f.write(json.dumps(record, ensure_ascii=False) + "\n")
             f.flush()
             print(q["id"], "ok" if record["error"] is None else f"ERROR {record['error'][:80]}")
