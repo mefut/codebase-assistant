@@ -44,7 +44,7 @@ from codebase_assistant.embed import MAX_LENGTH, format_query
 from codebase_assistant.embed import MODEL_NAME as EMBED_MODEL
 from codebase_assistant.index import INDEX_DIR
 from codebase_assistant.rerank import format_document
-from codebase_assistant.search import build_snippets
+from codebase_assistant.search import MAX_LINE_CHARS, MAX_SNIPPET_CHARS, build_snippets
 
 RG_GRID = [16, 32, 64, 128]
 VEC_GRID = [8, 16, 32, 64]
@@ -148,14 +148,26 @@ def main() -> None:
         return n_tokens[key]
 
     # ---- stages that need no API: rg (all snippets) and vector search (top 100) ----
-    rg_all, rg_s, vec_all, vec_s = {}, {}, {}, {}
+    rg_all, rg_s, rg_filter, vec_all, vec_s = {}, {}, {}, {}, {}
     for r, v in zip(records, vectors, strict=True):
         t = time.perf_counter()
-        rg_all[r["id"]] = build_snippets(r["patterns"], REPO, k=10_000)
+        rg_filter[r["id"]] = {}  # long-line filter counts, over all rg matches
+        rg_all[r["id"]] = build_snippets(r["patterns"], REPO, k=10_000, stats=rg_filter[r["id"]])
         rg_s[r["id"]] = time.perf_counter() - t
         t = time.perf_counter()
         vec_all[r["id"]] = index.search(v, VEC_TRACE)  # [(score, chunk)], best first
         vec_s[r["id"]] = time.perf_counter() - t
+
+    print(
+        f"long-line filter (> {MAX_LINE_CHARS} chars), all rg matches: "
+        f"{sum(s.get('match_too_long', 0) for s in rg_filter.values())} matches skipped, "
+        f"{sum(s.get('context_lines_omitted', 0) for s in rg_filter.values())} context lines "
+        f"omitted; snippet cap (> {MAX_SNIPPET_CHARS} chars): "
+        f"{sum(s.get('snippet_too_long', 0) for s in rg_filter.values())} snippets dropped, "
+        f"{sum(s.get('match_in_dropped_range', 0) for s in rg_filter.values())} later matches "
+        f"inside dropped ranges skipped; "
+        f"in {sum(bool(s) for s in rg_filter.values())} of {n} questions"
+    )
 
     def pool(rid: str, rg: int, vec: int):
         return merge_candidates(rg_all[rid][:rg], [c for _, c in vec_all[rid][:vec]])
@@ -188,6 +200,8 @@ def main() -> None:
         "embedder": EMBED_MODEL,
         "index_dir": str(args.index_dir),
         "index_meta": index.meta,
+        "max_line_chars": MAX_LINE_CHARS,
+        "max_snippet_chars": MAX_SNIPPET_CHARS,
         "rg_k": args.rg,
         "vec_k": args.vec,
         "git": git_commit(),
@@ -235,6 +249,10 @@ def main() -> None:
                 "rg": {
                     "seconds": round(rg_s[rid], 3),
                     "snippets_found": len(rg_all[rid]),
+                    "match_too_long": rg_filter[rid].get("match_too_long", 0),
+                    "context_lines_omitted": rg_filter[rid].get("context_lines_omitted", 0),
+                    "snippet_too_long": rg_filter[rid].get("snippet_too_long", 0),
+                    "match_in_dropped_range": rg_filter[rid].get("match_in_dropped_range", 0),
                     "kept": len(rg_kept),
                     "gold_rank": gold_rank(rg_all[rid], gold),  # in the full rg list
                 },
