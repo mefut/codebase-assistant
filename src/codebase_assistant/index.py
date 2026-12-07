@@ -7,10 +7,6 @@ Storage (decision: NumPy brute force first; FAISS/LanceDB only if search gets sl
     data/index/meta.json     what the vectors were made from (embed format, model, max_length);
                              if it differs from the current settings, nothing is reused
 
-The embedder sees embed_text(chunk): the chunk's lines WITHOUT the "N: " prefixes
-(measured: prefixes were 26% of all embedded tokens). Chunk.text keeps the prefixes,
-because the reranker and the answering LLM need line numbers to cite.
-
 data/ is gitignored, so the index is rebuilt locally with scripts/build_index.py.
 """
 
@@ -23,15 +19,15 @@ from pathlib import Path
 
 import numpy as np
 
-from codebase_assistant.chunk import Chunk, chunk_file, corpus_files
+from codebase_assistant.chunk import Chunk, chunk_file, chunk_label, corpus_files
 
 INDEX_DIR = Path(__file__).resolve().parents[2] / "data" / "index"
-EMBED_FORMAT = "plain-v1"  # bump when embed_text changes, so old vectors are not reused
+EMBED_FORMAT = "plain-label-v1"  # bump when embed_text changes; old vectors not reused
 
 
 def embed_text(c: Chunk) -> str:
-    """The chunk's source lines without the "N: " prefixes that Chunk.text carries."""
-    out = []
+    """chunk_label(c) as the first line, then the plain lines (no "N: " prefixes)."""
+    out = [chunk_label(c)]
     for i, line in enumerate(c.text.split("\n")):
         prefix = f"{c.start_line + i}: "
         assert line.startswith(prefix), (c.path, c.start_line, i)

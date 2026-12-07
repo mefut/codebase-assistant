@@ -46,11 +46,22 @@ class Embedder:
 
         if not texts:
             return np.zeros((0, self.model.config.hidden_size), dtype=np.float32)
-        out: list[np.ndarray] = []
+
+        # Batch texts of similar length: a batch is padded to its longest text, and in corpus
+        # order that padding made the GPU process 2.1-2.3x the real tokens (measured
+        # 2026-12-05; length order ~1.01x). Longest first, so an out-of-memory error shows up
+        # in the first batch. Results go back to the input order.
+        lengths = [
+            len(ids)
+            for ids in self.tokenizer(texts, truncation=True, max_length=MAX_LENGTH)["input_ids"]
+        ]
+        order = sorted(range(len(texts)), key=lengths.__getitem__, reverse=True)
+        out = np.zeros((len(texts), self.model.config.hidden_size), dtype=np.float32)
 
         with torch.no_grad():
             for i in range(0, len(texts), BATCH_SIZE):
-                batch = texts[i : i + BATCH_SIZE]
+                idx = order[i : i + BATCH_SIZE]
+                batch = [texts[j] for j in idx]
 
                 inputs = self.tokenizer(
                     batch,
@@ -66,9 +77,9 @@ class Embedder:
 
                 vecs = F.normalize(hidden[:, -1, :], p=2, dim=1)
 
-                out.append(vecs.float().cpu().numpy())
+                out[idx] = vecs.float().cpu().numpy()
 
-        return np.concatenate(out)
+        return out
 
     def embed_query(self, question: str) -> np.ndarray:
         """One normalized vector for a question"""

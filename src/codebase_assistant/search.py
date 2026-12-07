@@ -10,6 +10,7 @@ class Snippet:
     end_line: int
     match_line: int
     text: str
+    label: str = ""  # where the lines sit, e.g. "fastapi/routing.py | method APIRouter.get"
 
 
 CORPUS = ["fastapi", "docs/en", "docs_src", "pyproject.toml"]

@@ -25,8 +25,15 @@ SUFFIX = "<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"
 
 
 def format_document(s: Snippet) -> str:
-    """The text the reranker sees for one snippet. The path is a useful signal, so keep it."""
-    return f"{s.path}:{s.start_line}-{s.end_line}\n{s.text}"
+    """The text the reranker scores. Today: 'path:start-end' then the lines."""
+    loc = f"{s.path}:{s.start_line}-{s.end_line}"
+    if s.label:
+        # chunk_label returns "path | detail"; strip the repeated path if present
+        detail = s.label.removeprefix(f"{s.path} | ").removeprefix(s.path)
+        header = f"{loc} | {detail}" if detail else loc
+    else:
+        header = loc
+    return f"{header}\n{s.text}"
 
 
 def format_pair(query: str, document: str) -> str:

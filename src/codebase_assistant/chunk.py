@@ -214,5 +214,22 @@ def chunk_file(repo_root: Path, path: str) -> list[Chunk]:
     return [Chunk(path, 1, len(lines), "file", Path(path).name, numbered(lines, 1, len(lines)))]
 
 
+def chunk_label(c: Chunk) -> str:
+    """One short line saying where this chunk sits, e.g."""
+    if c.kind == "function":
+        sub = "method" if "." in c.name else "function"
+        detail = f"{sub} {c.name}"
+    elif c.kind == "class":
+        detail = f"class {c.name}"
+    elif c.kind == "section":
+        detail = f"section {c.name}"
+    elif c.kind == "module":
+        detail = "module-level code"
+    else:  # "file"
+        detail = "whole file"
+
+    return f"{c.path} | {detail}"
+
+
 def chunk_corpus(repo_root: Path) -> list[Chunk]:
     return [c for path in corpus_files(repo_root) for c in chunk_file(repo_root, path)]

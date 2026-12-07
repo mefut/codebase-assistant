@@ -125,7 +125,7 @@ def main() -> None:
     from transformers import AutoTokenizer
 
     from codebase_assistant.index import VectorIndex
-    from codebase_assistant.retrieve import merge_candidates
+    from codebase_assistant.retrieve import dedupe_ranked, label_snippets, merge_candidates
 
     questions = load_questions()
     records = load_pattern_records(questions)
@@ -138,6 +138,9 @@ def main() -> None:
     vectors, was_cached, embed_s = query_vectors([r["question"] for r in records])
     print(f"query vectors: {sum(was_cached)} cached, {n - sum(was_cached)} embedded now")
     index = VectorIndex.load(args.index_dir)
+    chunks_by_path: dict[str, list] = {}  # for label_snippets: rg snippet -> its chunk's label
+    for c in index.chunks:
+        chunks_by_path.setdefault(c.path, []).append(c)
     tok = AutoTokenizer.from_pretrained(EMBED_MODEL)  # Qwen tokenizer as a token-count proxy
     n_tokens: dict[tuple, int] = {}
 
@@ -152,7 +155,8 @@ def main() -> None:
     for r, v in zip(records, vectors, strict=True):
         t = time.perf_counter()
         rg_filter[r["id"]] = {}  # long-line filter counts, over all rg matches
-        rg_all[r["id"]] = build_snippets(r["patterns"], REPO, k=10_000, stats=rg_filter[r["id"]])
+        found = build_snippets(r["patterns"], REPO, k=10_000, stats=rg_filter[r["id"]])
+        rg_all[r["id"]] = label_snippets(found, chunks_by_path)
         rg_s[r["id"]] = time.perf_counter() - t
         t = time.perf_counter()
         vec_all[r["id"]] = index.search(v, VEC_TRACE)  # [(score, chunk)], best first
@@ -202,6 +206,8 @@ def main() -> None:
         "index_meta": index.meta,
         "max_line_chars": MAX_LINE_CHARS,
         "max_snippet_chars": MAX_SNIPPET_CHARS,
+        "merge": "keep both, dedupe overlaps after rerank",
+        "labels": True,
         "rg_k": args.rg,
         "vec_k": args.vec,
         "git": git_commit(),
@@ -236,7 +242,8 @@ def main() -> None:
                 scores, error = [float("nan")] * len(p), f"{type(e).__name__}: {e}"[:300]
             rerank_s = time.perf_counter() - t
             ranked = sorted(zip(scores, p, strict=True), key=lambda x: x[0], reverse=True)
-            ranked_snips = [s for _, s in ranked]
+            # keep the best-scoring of overlapping texts (merge keeps rg snippet + its chunk)
+            ranked_snips = dedupe_ranked([s for _, s in ranked], top_k=len(ranked))
             g_rerank = None if error else gold_rank(ranked_snips, gold)
             g_vec = gold_rank([c for _, c in vec_all[rid]], gold)
 
@@ -281,6 +288,7 @@ def main() -> None:
                     "splits": reranker.splits - splits0,
                     "api_tokens": reranker.tokens - tokens0,
                     "gold_rank": g_rerank,
+                    "dropped_as_overlap": len(ranked) - len(ranked_snips),
                     "scores": [[*span(s), round(sc, 6)] for sc, s in ranked],
                 },
                 "hit_at": {str(k): g_rerank is not None and g_rerank <= k for k in HIT_AT},
