@@ -10,6 +10,8 @@ requires-python = ">=3.12"
 dependencies = [
     "httpx>=0.28.1",
     "python-dotenv>=1.2.4",
+    "torch>=2.11.0",
+    "transformers>=5.25.0",
 ]
 
 [project.scripts]
@@ -24,3 +26,11 @@ dev = [
     "pytest>=9.2.0",
     "ruff>=0.17.6",
 ]
+
+[[tool.uv.index]]
+name = "pytorch-cu128"
+url = "https://download.pytorch.org/whl/cu128"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cu128" }

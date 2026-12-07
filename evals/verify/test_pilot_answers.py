@@ -48,8 +48,8 @@ def test_q01_endpoint_override_keeps_inherited_field_limit():
     app = FastAPI()
     app.include_router(router)
     client = TestClient(app)
-    # Two text fields exceed the inherited max_fields=1, although the endpoint
-    # only overrode max_files.
+    # Two text fields exceed the inherited max_fields=1,
+    # although the endpoint only overrode max_files.
     response = client.post("/override-files-only", data={"a": "1", "b": "2"})
     assert response.status_code == 400
 
@@ -96,7 +96,6 @@ def test_q04_use_cache_false_does_not_overwrite_cached_value():
     ):
         return [first, uncached, third]
 
-    # uncached re-runs the dependency (2); third still sees the original cached 1.
     assert TestClient(app).get("/").json() == [1, 2, 1]
 
 
