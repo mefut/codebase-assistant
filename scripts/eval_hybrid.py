@@ -6,10 +6,6 @@ run, always on all 85 answerable questions (--only for a one-question smoke test
 
 Each question writes one trace row to evals/runs/<stamp>_hybrid_<model>_rg<k>_vec<k>.jsonl
 with every stage's output, timing and cost, and where the gold lines sit after each stage:
-    rg      all snippets the patterns find, in rg's order; gold rank in that full list
-    vector  top 100 chunks by cosine score; gold rank and score
-    merge   the pool that goes to the reranker; what the merge dropped; pool tokens
-    rerank  every pool document's score; gold rank after reranking; requests, cache, tokens
 The summary then says, per question, at which stage gold was lost.
 
 --grid prints the recall grid instead: gold-in-pool for 16 (rg k, vector k) pairs, no
@@ -21,36 +17,32 @@ reranker, no API. Use it once after a change to chunking, filtering or the index
 """
 
 import argparse
-import hashlib
 import json
 import subprocess
 import time
 from datetime import datetime
 from pathlib import Path
 
-import numpy as np
 from eval_common import (
     REAL_USER_SOURCES,
     REPO,
-    ROOT,
     RUNS,
     gold_rank,
     load_jsonl,
     load_pattern_records,
     load_questions,
+    query_vectors,
 )
 
-from codebase_assistant.embed import MAX_LENGTH, format_query
 from codebase_assistant.embed import MODEL_NAME as EMBED_MODEL
 from codebase_assistant.index import INDEX_DIR
 from codebase_assistant.rerank import format_document
-from codebase_assistant.search import MAX_LINE_CHARS, MAX_SNIPPET_CHARS, build_snippets
+from codebase_assistant.search import MAX_LINE_CHARS, MAX_SNIPPET_CHARS
 
 RG_GRID = [16, 32, 64, 128]
 VEC_GRID = [8, 16, 32, 64]
 VEC_TRACE = 100  # how deep to look for gold in the vector ranking (only the first k are used)
 HIT_AT = [4, 8, 12, 16]  # gold within the first n after reranking
-QUERY_VECTORS = ROOT / "data" / "eval_query_vectors.npy"  # row i belongs to key i in the .json
 
 
 def median(xs: list[float]) -> float:
@@ -59,40 +51,6 @@ def median(xs: list[float]) -> float:
 
 def span(s) -> list:
     return [s.path, s.start_line, s.end_line]
-
-
-def query_key(question: str) -> str:
-    """Changes when the embedding model, its max length or the query format changes."""
-    blob = json.dumps([EMBED_MODEL, MAX_LENGTH, format_query(question)], ensure_ascii=False)
-    return hashlib.sha256(blob.encode("utf-8")).hexdigest()
-
-
-def query_vectors(questions: list[str]) -> tuple[list[np.ndarray], list[bool], float]:
-    """Vectors in question order, embedding only those not yet on disk.
-    Returns (vectors, was_cached per question, seconds spent embedding)."""
-    keys_path = QUERY_VECTORS.with_suffix(".json")
-    cached: dict[str, np.ndarray] = {}
-    if QUERY_VECTORS.exists() and keys_path.exists():
-        keys = json.loads(keys_path.read_text(encoding="utf-8"))
-        matrix = np.load(QUERY_VECTORS)
-        if len(keys) == len(matrix):
-            cached = dict(zip(keys, matrix, strict=True))
-    was_cached = [query_key(q) in cached for q in questions]
-    missing = [q for q in dict.fromkeys(questions) if query_key(q) not in cached]
-    seconds = 0.0
-    if missing:
-        from codebase_assistant.embed import Embedder
-
-        embedder = Embedder()
-        t = time.perf_counter()
-        for q in missing:
-            cached[query_key(q)] = embedder.embed_query(q)
-        seconds = time.perf_counter() - t
-        embedder.close()
-        QUERY_VECTORS.parent.mkdir(parents=True, exist_ok=True)
-        np.save(QUERY_VECTORS, np.stack(list(cached.values())).astype(np.float32))
-        keys_path.write_text(json.dumps(list(cached)), encoding="utf-8")
-    return [cached[query_key(q)] for q in questions], was_cached, seconds
 
 
 def git_commit() -> str:
@@ -125,7 +83,7 @@ def main() -> None:
     from transformers import AutoTokenizer
 
     from codebase_assistant.index import VectorIndex
-    from codebase_assistant.retrieve import dedupe_ranked, label_snippets, merge_candidates
+    from codebase_assistant.retrieve import HybridRetriever, merge_candidates
 
     questions = load_questions()
     records = load_pattern_records(questions)
@@ -138,9 +96,8 @@ def main() -> None:
     vectors, was_cached, embed_s = query_vectors([r["question"] for r in records])
     print(f"query vectors: {sum(was_cached)} cached, {n - sum(was_cached)} embedded now")
     index = VectorIndex.load(args.index_dir)
-    chunks_by_path: dict[str, list] = {}  # for label_snippets: rg snippet -> its chunk's label
-    for c in index.chunks:
-        chunks_by_path.setdefault(c.path, []).append(c)
+    # the reranker is attached after the grid, which needs none
+    retriever = HybridRetriever(index, reranker=None, repo_root=REPO)
     tok = AutoTokenizer.from_pretrained(EMBED_MODEL)  # Qwen tokenizer as a token-count proxy
     n_tokens: dict[tuple, int] = {}
 
@@ -155,11 +112,10 @@ def main() -> None:
     for r, v in zip(records, vectors, strict=True):
         t = time.perf_counter()
         rg_filter[r["id"]] = {}  # long-line filter counts, over all rg matches
-        found = build_snippets(r["patterns"], REPO, k=10_000, stats=rg_filter[r["id"]])
-        rg_all[r["id"]] = label_snippets(found, chunks_by_path)
+        rg_all[r["id"]] = retriever.rg_candidates(r["patterns"], 10_000, stats=rg_filter[r["id"]])
         rg_s[r["id"]] = time.perf_counter() - t
         t = time.perf_counter()
-        vec_all[r["id"]] = index.search(v, VEC_TRACE)  # [(score, chunk)], best first
+        vec_all[r["id"]] = retriever.vector_candidates(v, VEC_TRACE)  # [(score, chunk)]
         vec_s[r["id"]] = time.perf_counter() - t
 
     print(
@@ -199,6 +155,7 @@ def main() -> None:
     from codebase_assistant.rerank_api import ApiReranker
 
     reranker = ApiReranker()
+    retriever.reranker = reranker
     run_config = {
         "reranker": f"{reranker.provider}/{reranker.model}",
         "embedder": EMBED_MODEL,
@@ -236,14 +193,13 @@ def main() -> None:
             splits0 = reranker.splits
             error = None
             t = time.perf_counter()
-            try:
-                scores = reranker.score(r["question"], [format_document(s) for s in p])
+            try:  # rerank + dedupe_ranked (keeps the best-scoring of overlapping texts)
+                scores, ranked_snips = retriever.rank(r["question"], p)
             except Exception as e:  # keep the trace; the summary counts errors
                 scores, error = [float("nan")] * len(p), f"{type(e).__name__}: {e}"[:300]
+                ranked_snips = []
             rerank_s = time.perf_counter() - t
             ranked = sorted(zip(scores, p, strict=True), key=lambda x: x[0], reverse=True)
-            # keep the best-scoring of overlapping texts (merge keeps rg snippet + its chunk)
-            ranked_snips = dedupe_ranked([s for _, s in ranked], top_k=len(ranked))
             g_rerank = None if error else gold_rank(ranked_snips, gold)
             g_vec = gold_rank([c for _, c in vec_all[rid]], gold)
 

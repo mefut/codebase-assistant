@@ -1,11 +1,11 @@
-"""Run only LLM call 1 of ripgrep mode (search patterns) for eval questions.
+"""Run only the search-pattern LLM call of pilot.py for eval questions (reasoning on).
 
 The retrieval eval (eval_hybrid.py) needs patterns per question, not answers,
-so this costs one API call per question instead of two. Unanswerable questions are
-skipped (no gold, nothing to rank). Output records use the ripgrep run format; add the
-new file to eval_common.PATTERN_RUNS to evaluate it.
+so this costs one API call per question instead of two. Without --ids, unanswerable
+questions are skipped (no gold, nothing to rank); with --ids they are included.
+Add the new file to eval_common.PATTERN_RUNS so eval_hybrid.py and pilot.py use it.
 
-    uv run python scripts/gen_patterns.py --questions evals/questions_new.jsonl --reasoning on
+    uv run python scripts/gen_patterns.py --questions evals/questions_new.jsonl
 """
 
 import argparse
@@ -28,17 +28,17 @@ from codebase_assistant.llm import LLMClient, LLMError
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--questions", type=Path, required=True)
-    parser.add_argument("--reasoning", choices=list(REASONING), required=True)
     parser.add_argument("--ids", help="comma-separated, e.g. n001,n002")
     args = parser.parse_args()
 
     ids = set(args.ids.split(",")) if args.ids else None
     with args.questions.open(encoding="utf-8") as f:
         questions = [json.loads(line) for line in f if line.strip()]
-    questions = [q for q in questions if q["gold"] and (ids is None or q["id"] in ids)]
-    reasoning = REASONING[args.reasoning]
+    # all answerable questions, or exactly the --ids given (unanswerable ones included,
+    # since pilot.py's hybrid mode needs patterns for those too)
+    questions = [q for q in questions if (q["id"] in ids if ids else q["gold"])]
 
-    out_path = RUNS / f"{datetime.now():%Y%m%d-%H%M%S}_patterns_reasoning-{args.reasoning}.jsonl"
+    out_path = RUNS / f"{datetime.now():%Y%m%d-%H%M%S}_patterns_reasoning-on.jsonl"
     with LLMClient(timeout_s=600) as client, out_path.open("w", encoding="utf-8") as f:
         for q in questions:
             record = {
@@ -46,7 +46,7 @@ def main() -> None:
                 "mode": "patterns",
                 "model": client.model,
                 "prompt_version": PROMPT_VERSION,
-                "reasoning": reasoning,
+                "reasoning": REASONING,
                 "question": q["question"],
                 "patterns": None,
                 "pattern_reasoning": None,
@@ -58,7 +58,7 @@ def main() -> None:
                     client,
                     PATTERNS_PROMPT.format(question=q["question"]),
                     json_mode=True,
-                    reasoning=reasoning,
+                    reasoning=REASONING,
                 )
                 record["pattern_reasoning"] = p.reasoning
                 record["patterns"] = parse_patterns(p.text)

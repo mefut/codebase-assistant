@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-QUESTIONS = ROOT / "evals" / "questions.jsonl"
+QUESTION_FILES = [ROOT / "evals" / "questions.jsonl", ROOT / "evals" / "questions_new.jsonl"]
 REPO = ROOT / "data" / "fastapi"
 
 # [path:line] or [path:start-end]
@@ -74,7 +74,7 @@ def main() -> None:
         sys.exit(__doc__)
     run_path = Path(sys.argv[1])
     records = load_jsonl(run_path)
-    questions = {q["id"]: q for q in load_jsonl(QUESTIONS)}
+    questions = {q["id"]: q for path in QUESTION_FILES for q in load_jsonl(path)}
 
     todo = [r for r in records if r["correct"] is None]
     print(f"{run_path.name}: {len(records) - len(todo)}/{len(records)} graded, {len(todo)} to go\n")
@@ -86,7 +86,7 @@ def main() -> None:
         print(f"Q: {q['question']}")
         print(f"REFERENCE: {q['reference_answer']}")
         print(f"MUST INCLUDE: {q['must_include']}")
-        if r["mode"] == "ripgrep":
+        if r["mode"] in ("ripgrep", "hybrid"):
             print(f"PATTERNS: {r['patterns']}")
             shown = [f"{s['path']}:{s['start_line']}-{s['end_line']}" for s in r["snippets"] or []]
             print(f"SNIPPETS: {shown}")
@@ -105,7 +105,7 @@ def main() -> None:
             continue
         r["correct"] = verdict == "y"
 
-        if r["mode"] == "ripgrep" and r["answer"]:
+        if r["mode"] in ("ripgrep", "hybrid") and r["answer"]:
             show_citations(r, q["gold"])
             support = ask("citations supported? (y/n, -=no claims to cite) ", {"y", "n", "-"})
             r["citations_supported"] = None if support == "-" else support == "y"
