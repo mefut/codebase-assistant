@@ -150,7 +150,7 @@ def load_context(questions: list[dict], top_k: int, live_patterns: bool) -> dict
     return {
         "retriever": HybridRetriever(index, reranker, REPO),
         "reranker": reranker,
-        "patterns": load_patterns(),
+        "patterns": load_patterns(load_questions()),
         "live_patterns": live_patterns,
         "vectors": {q["id"]: v for q, v in zip(questions, vectors, strict=True)},
         "top_k": top_k,

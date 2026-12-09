@@ -25,6 +25,7 @@ PATTERN_RUNS = [
     "20261203-230100_patterns_reasoning-on.jsonl",  # n001-n040: patterns only (36 rows)
     "20261204-194644_patterns_reasoning-on.jsonl",  # n041-n080: patterns only (36 rows)
     "20261208-171944_patterns_reasoning-on.jsonl",  # 8 unanswerable n0xx (for pilot.py)
+    "20261208-185334_patterns_reasoning-on.jsonl",  # n024, n037, n038 after rewording
 ]
 REAL_USER_SOURCES = {"stackoverflow", "discussions"}
 
@@ -38,16 +39,38 @@ def load_questions() -> dict[str, dict]:
     return {q["id"]: q for q in load_jsonl(QUESTIONS) + load_jsonl(NEW_QUESTIONS)}
 
 
-def load_patterns() -> dict[str, list[str]]:
+class StalePatternsError(ValueError):
+    """Saved patterns were generated for a question whose text has since changed."""
+
+
+def pattern_records(questions: dict[str, dict]) -> dict[str, dict]:
+    """The saved pattern row per question id: a later file in PATTERN_RUNS overrides an
+    earlier one. Raises StalePatternsError if any row's question text differs from the
+    current text in the question files (its patterns were written for other wording)."""
+    rows: dict[str, dict] = {}
+    for name in PATTERN_RUNS:
+        for r in load_jsonl(RUNS / name):
+            if r.get("patterns"):
+                rows[r["id"]] = r
+    stale = [
+        i for i, r in rows.items() if i in questions and r["question"] != questions[i]["question"]
+    ]
+    if stale:
+        raise StalePatternsError(
+            f"saved patterns are for old wording of {', '.join(stale)}: regenerate them with "
+            f"gen_patterns.py --ids {','.join(stale)} and add the run to PATTERN_RUNS"
+        )
+    return rows
+
+
+def load_patterns(questions: dict[str, dict]) -> dict[str, list[str]]:
     """Saved reasoning-on patterns for every question that has them, gold or not."""
-    rows = [r for name in PATTERN_RUNS for r in load_jsonl(RUNS / name)]
-    return {r["id"]: r["patterns"] for r in rows if r.get("patterns")}
+    return {i: r["patterns"] for i, r in pattern_records(questions).items()}
 
 
 def load_pattern_records(questions: dict[str, dict]) -> list[dict]:
     """Saved pattern rows for every question that has both patterns and gold lines."""
-    rows = [r for name in PATTERN_RUNS for r in load_jsonl(RUNS / name)]
-    return [r for r in rows if r.get("patterns") and questions[r["id"]]["gold"]]
+    return [r for r in pattern_records(questions).values() if questions[r["id"]]["gold"]]
 
 
 def query_key(question: str) -> str:

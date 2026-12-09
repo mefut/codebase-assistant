@@ -93,7 +93,7 @@ def main() -> None:
     real = {r["id"] for r in records if questions[r["id"]].get("source") in REAL_USER_SOURCES}
     print(f"{n} questions ({len(real)} from real users), index {args.index_dir}")
 
-    vectors, was_cached, embed_s = query_vectors([r["question"] for r in records])
+    vectors, was_cached, embed_s = query_vectors([questions[r["id"]]["question"] for r in records])
     print(f"query vectors: {sum(was_cached)} cached, {n - sum(was_cached)} embedded now")
     index = VectorIndex.load(args.index_dir)
     # the reranker is attached after the grid, which needs none
@@ -194,7 +194,7 @@ def main() -> None:
             error = None
             t = time.perf_counter()
             try:  # rerank + dedupe_ranked (keeps the best-scoring of overlapping texts)
-                scores, ranked_snips = retriever.rank(r["question"], p)
+                scores, ranked_snips = retriever.rank(questions[rid]["question"], p)
             except Exception as e:  # keep the trace; the summary counts errors
                 scores, error = [float("nan")] * len(p), f"{type(e).__name__}: {e}"[:300]
                 ranked_snips = []
@@ -206,7 +206,7 @@ def main() -> None:
             row = {
                 "id": rid,
                 "source": questions[rid].get("source"),
-                "question": r["question"],
+                "question": questions[rid]["question"],
                 "patterns": r["patterns"],
                 "config": run_config,
                 "rg": {
