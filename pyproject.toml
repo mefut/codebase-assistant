@@ -1,7 +1,7 @@
 [project]
 name = "codebase-assistant"
 version = "0.1.0"
-description = "Add your description here"
+description = "Codebase Q&A with cited answers: hybrid ripgrep + embedding retrieval, a cross-encoder reranker, and per-stage evaluation"
 readme = "README.md"
 authors = [
     { name = "mefut", email = "onurmefutt@gmail.com" }
