@@ -106,7 +106,7 @@ These are development numbers: all 85 questions were used while tuning, so they 
 - GitHub Discussions: 6;
 - hand-written: 23, including the 10 unanswerable.
 
-**Answer key.** Each question has a reference answer, required points and gold lines. Each reference answer is checked by a test that runs against the pinned FastAPI: 96 tests in `evals/verify/`.
+**Answer key.** Each question has a reference answer, required points and gold lines. Each reference answer is checked by a test that runs against the pinned FastAPI: 97 tests in `evals/verify/`.
 
 **Grading.**
 - An answer is correct only if it states every required point and contradicts none.

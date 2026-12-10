@@ -1,0 +1,92 @@
+{
+ "item01": {
+  "id": "n028",
+  "config": "top12",
+  "run": "20261208-182630_hybrid-top12_reasoning-on_corrected.jsonl",
+  "why": "answered here, refused in the other setting; gold at rank 8"
+ },
+ "item02": {
+  "id": "q15",
+  "config": "top12",
+  "run": "20261208-182630_hybrid-top12_reasoning-on_corrected.jsonl",
+  "why": "unanswerable"
+ },
+ "item03": {
+  "id": "n052",
+  "config": "top12",
+  "run": "20261208-182630_hybrid-top12_reasoning-on_corrected.jsonl",
+  "why": "answered; gold only at rank 10"
+ },
+ "item04": {
+  "id": "n014",
+  "config": "top8",
+  "run": "20261208-180552_hybrid-top8_reasoning-on_corrected.jsonl",
+  "why": "ordinary answer, real-user question; gold at rank 2"
+ },
+ "item05": {
+  "id": "n060",
+  "config": "top8",
+  "run": "20261208-180552_hybrid-top8_reasoning-on_corrected.jsonl",
+  "why": "unanswerable, longer reply"
+ },
+ "item06": {
+  "id": "n042",
+  "config": "top12",
+  "run": "20261208-182630_hybrid-top12_reasoning-on_corrected.jsonl",
+  "why": "short refusal; gold at rank 2"
+ },
+ "item07": {
+  "id": "n002",
+  "config": "top12",
+  "run": "20261208-182630_hybrid-top12_reasoning-on_corrected.jsonl",
+  "why": "refusal-like answer with content; gold at rank 5"
+ },
+ "item08": {
+  "id": "q13",
+  "config": "top8",
+  "run": "20261208-180552_hybrid-top8_reasoning-on_corrected.jsonl",
+  "why": "short refusal; gold at rank 2"
+ },
+ "item09": {
+  "id": "q10",
+  "config": "top12",
+  "run": "20261208-182630_hybrid-top12_reasoning-on_corrected.jsonl",
+  "why": "gold overlaps a 238-line chunk by 17 lines"
+ },
+ "item10": {
+  "id": "n037",
+  "config": "top8",
+  "run": "20261208-180552_hybrid-top8_reasoning-on_corrected.jsonl",
+  "why": "refusal-like answer; gold not in context"
+ },
+ "item11": {
+  "id": "n056",
+  "config": "top8",
+  "run": "20261208-180552_hybrid-top8_reasoning-on_corrected.jsonl",
+  "why": "answered although gold not in context"
+ },
+ "item12": {
+  "id": "n024",
+  "config": "top8",
+  "run": "20261208-180552_hybrid-top8_reasoning-on_corrected.jsonl",
+  "why": "refusal-like answer with content; gold at rank 1"
+ },
+ "item13": {
+  "id": "n008",
+  "config": "top12",
+  "run": "20261208-182630_hybrid-top12_reasoning-on_corrected.jsonl",
+  "why": "gold overlaps a 96-line chunk by 3 lines"
+ },
+ "item14": {
+  "id": "n006",
+  "config": "top8",
+  "run": "20261208-180552_hybrid-top8_reasoning-on_corrected.jsonl",
+  "why": "short refusal; gold at rank 1"
+ },
+ "item15": {
+  "id": "n048",
+  "config": "top8",
+  "run": "20261208-180552_hybrid-top8_reasoning-on_corrected.jsonl",
+  "why": "gold overlaps a 402-line snippet by 12 lines"
+ }
+}

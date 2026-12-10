@@ -121,3 +121,100 @@ def gold_rank(snippets: list, gold: list[dict]) -> int | None:
         if any(overlaps(s, g) for g in gold):
             return i
     return None
+
+
+def _gold_lines(gold: list[dict]) -> set[tuple[str, int]]:
+    """Expand gold spans into a set of (path, line_number) pairs they require."""
+    lines = {(g["path"], n) for g in gold for n in range(g["start_line"], g["end_line"] + 1)}
+    if not lines:
+        raise ValueError("gold must not be empty!")
+    return lines
+
+
+def gold_line_coverage(snippets: list, gold: list[dict]) -> float:
+    """Fraction of gold lines that appear in at least one snippet (0.0 to 1.0).
+
+    Counts lines, not spans: gold 509-515 (7 lines) with one snippet 513-523 covers
+    513, 514, 515, so the result is 3/7. Lines shown by several snippets count once.
+    A snippet only covers lines in the same path. Unanswerable questions (empty gold)
+    are not scored: raise ValueError.
+    """
+    required = _gold_lines(gold)
+    covered = {
+        (path, n)
+        for path, n in required
+        if any(s.path == path and s.start_line <= n <= s.end_line for s in snippets)
+    }
+    return len(covered) / len(required)
+
+
+def full_gold_rank(snippets: list, gold: list[dict]) -> int | None:
+    """Smallest k such that snippets[:k] together cover every gold line, else None.
+
+    The strict sibling of gold_rank: gold_rank asks "when does any gold line first
+    appear?", full_gold_rank asks "when has all of the gold appeared?".
+    """
+    uncovered = _gold_lines(gold)
+    for k, s in enumerate(snippets, 1):
+        uncovered = {
+            (path, n)
+            for path, n in uncovered
+            if not (s.path == path and s.start_line <= n <= s.end_line)
+        }
+        if not uncovered:
+            return k
+    return None
+
+
+def text_hash(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()[:12]
+
+
+def rebuild_text(path: str, start: int, end: int, masked: bool, repo: Path = REPO) -> str:
+    """Snippet text in "N: line" form; masked=True replaces >1000-char lines as rg does."""
+    from codebase_assistant.search import shown_line
+
+    lines = (repo / path).read_text(encoding="utf-8").splitlines()
+    if masked:
+        return "\n".join(shown_line(n, lines[n - 1]) for n in range(start, end + 1))
+    return "\n".join(f"{n}: {lines[n - 1]}" for n in range(start, end + 1))
+
+
+def compact_snippet(s: dict, repo: Path = REPO) -> dict:
+    """Drop 'text' when the corpus rebuilds it exactly; otherwise keep it inline."""
+    out = {k: v for k, v in s.items() if k != "text"}
+    out["sha"] = text_hash(s["text"])
+    for masked in (False, True):
+        try:
+            if rebuild_text(s["path"], s["start_line"], s["end_line"], masked, repo) == s["text"]:
+                if masked:
+                    out["masked"] = True
+                return out
+        except (OSError, IndexError):
+            break
+    out["text"] = s["text"]  # not rebuildable: keep it
+    return out
+
+
+def expand_snippet(s: dict, repo: Path = REPO) -> dict:
+    """Inverse of compact_snippet; raises ValueError if the corpus no longer matches."""
+    if "text" in s:
+        return {k: v for k, v in s.items() if k not in ("sha", "masked")}
+    text = rebuild_text(s["path"], s["start_line"], s["end_line"], s.get("masked", False), repo)
+    if text_hash(text) != s["sha"]:
+        raise ValueError(f"corpus changed: {s['path']}:{s['start_line']}-{s['end_line']}")
+    out = {k: v for k, v in s.items() if k not in ("sha", "masked")}
+    out["text"] = text
+    return out
+
+
+def compact_record(r: dict) -> dict:
+    if not r.get("snippets"):
+        return r
+    return {**r, "snippets": [compact_snippet(s) for s in r["snippets"]]}
+
+
+def expand_record(r: dict) -> dict:
+    if not r.get("snippets"):
+        return r
+    return {**r, "snippets": [expand_snippet(s) for s in r["snippets"]]}

@@ -9,7 +9,7 @@ import time
 from dataclasses import asdict
 from datetime import datetime
 
-from eval_common import REPO, RUNS, load_patterns, load_questions, query_vectors
+from eval_common import REPO, RUNS, compact_snippet, load_patterns, load_questions, query_vectors
 
 from codebase_assistant.llm import LLMClient, LLMError, RateLimitError
 
@@ -115,7 +115,7 @@ def answer_question(client: LLMClient, q: dict, ctx: dict) -> dict:
         record["retrieval_s"] = round(time.perf_counter() - t, 2)
         snippets = got.ranked[: ctx["top_k"]]
         score = {id(s): sc for sc, s in zip(got.scores, got.pool, strict=True)}
-        record["snippets"] = [asdict(s) for s in snippets]
+        record["snippets"] = [compact_snippet(asdict(s)) for s in snippets]  # spans + hash
         record["rerank_scores"] = [round(score[id(s)], 6) for s in snippets]
 
         prompt = f"Question: {q['question']}\n\nSnippets:\n{format_snippets(snippets)}"

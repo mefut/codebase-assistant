@@ -1,5 +1,6 @@
 *.md
 !README.md
+!evals/audit/rule7_review_packet.md
 
 # Secrets
 .env

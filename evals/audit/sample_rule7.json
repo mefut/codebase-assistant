@@ -1,0 +1,35 @@
+{
+  "seed": 20261210,
+  "rule": "EVALS \u00a73 rule 7: 6 per stratum, strata by mechanical status",
+  "strata_sizes": {
+    "killed": 27,
+    "ambiguous": 29,
+    "docs_only": 29
+  },
+  "sample": {
+    "ambiguous": [
+      "n022",
+      "n031",
+      "n054",
+      "n056",
+      "q04",
+      "q07"
+    ],
+    "docs_only": [
+      "n012",
+      "n015",
+      "n027",
+      "n036",
+      "n058",
+      "q11"
+    ],
+    "killed": [
+      "n021",
+      "n042",
+      "n067",
+      "n074",
+      "q01",
+      "q06"
+    ]
+  }
+}
