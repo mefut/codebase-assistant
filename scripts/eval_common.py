@@ -1,5 +1,8 @@
 """Shared eval helpers: question files, saved pattern runs, cached question vectors and the
-gold-overlap check (used by eval_hybrid.py and pilot.py)."""
+gold-overlap check (used by eval_hybrid.py and pilot.py).
+
+load_questions() returns the questions scored against the active benchmark gold, frozen gold
+v2.1 (gold.py, EVALS §3 rule 8); load_questions("v1") keeps the question files' own gold."""
 
 import hashlib
 import json
@@ -7,6 +10,8 @@ import time
 from pathlib import Path
 
 import numpy as np
+from gold import ACTIVE as ACTIVE_GOLD
+from gold import with_gold
 
 from codebase_assistant.embed import MAX_LENGTH, format_query
 from codebase_assistant.embed import MODEL_NAME as EMBED_MODEL
@@ -35,8 +40,9 @@ def load_jsonl(path: Path) -> list[dict]:
         return [json.loads(line) for line in f if line.strip()]
 
 
-def load_questions() -> dict[str, dict]:
-    return {q["id"]: q for q in load_jsonl(QUESTIONS) + load_jsonl(NEW_QUESTIONS)}
+def load_questions(gold: str = ACTIVE_GOLD) -> dict[str, dict]:
+    raw = {q["id"]: q for q in load_jsonl(QUESTIONS) + load_jsonl(NEW_QUESTIONS)}
+    return with_gold(raw, gold)
 
 
 class StalePatternsError(ValueError):

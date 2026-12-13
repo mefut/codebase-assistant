@@ -5,6 +5,8 @@ import re
 import sys
 from pathlib import Path
 
+from gold import gold_groups, gold_spans, with_gold
+
 ROOT = Path(__file__).resolve().parents[1]
 QUESTION_FILES = [ROOT / "evals" / "questions.jsonl", ROOT / "evals" / "questions_new.jsonl"]
 REPO = ROOT / "data" / "fastapi"
@@ -74,7 +76,7 @@ def main() -> None:
         sys.exit(__doc__)
     run_path = Path(sys.argv[1])
     records = load_jsonl(run_path)
-    questions = {q["id"]: q for path in QUESTION_FILES for q in load_jsonl(path)}
+    questions = with_gold({q["id"]: q for path in QUESTION_FILES for q in load_jsonl(path)})
 
     todo = [r for r in records if r["correct"] is None]
     print(f"{run_path.name}: {len(records) - len(todo)}/{len(records)} graded, {len(todo)} to go\n")
@@ -90,7 +92,12 @@ def main() -> None:
             print(f"PATTERNS: {r['patterns']}")
             shown = [f"{s['path']}:{s['start_line']}-{s['end_line']}" for s in r["snippets"] or []]
             print(f"SNIPPETS: {shown}")
-            print(f"GOLD: {[f'{g["path"]}:{g["start_line"]}-{g["end_line"]}' for g in q['gold']]}")
+            groups = [
+                [f"{g['path']}:{g['start_line']}-{g['end_line']}" for g in grp]
+                for grp in gold_groups(q)
+                if grp
+            ]
+            print(f"GOLD {q['gold_version']} (any one group): {groups}")
         print("-" * 100)
         if r["error"]:
             print(f"ERROR: {r['error']}")
@@ -106,7 +113,7 @@ def main() -> None:
         r["correct"] = verdict == "y"
 
         if r["mode"] in ("ripgrep", "hybrid") and r["answer"]:
-            show_citations(r, q["gold"])
+            show_citations(r, gold_spans(q))
             support = ask("citations supported? (y/n, -=no claims to cite) ", {"y", "n", "-"})
             r["citations_supported"] = None if support == "-" else support == "y"
 

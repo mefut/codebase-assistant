@@ -11,9 +11,15 @@ The summary then says, per question, at which stage gold was lost.
 --grid prints the recall grid instead: gold-in-pool for 16 (rg k, vector k) pairs, no
 reranker, no API. Use it once after a change to chunking, filtering or the index.
 
+Gold is the frozen benchmark gold v2.1 by default (gold.py, EVALS §3 rule 8); a span of any
+gold group counts as found (rule 2). --gold v1 scores the same retrieval against the question
+files' own gold, for the v1 comparison rule 8 asks of the first benchmark after the audit;
+the reranker's disk cache makes that second run free.
+
     uv run python scripts/eval_hybrid.py --rg 32 --vec 8
     uv run python scripts/eval_hybrid.py --only q02          # smoke test
     uv run python scripts/eval_hybrid.py --grid              # grid only, no reranking
+    uv run python scripts/eval_hybrid.py --rg 32 --vec 8 --gold v1
 """
 
 import argparse
@@ -33,6 +39,9 @@ from eval_common import (
     load_questions,
     query_vectors,
 )
+from gold import ACTIVE as ACTIVE_GOLD
+from gold import CHOICES as GOLD_CHOICES
+from gold import gold_spans
 
 from codebase_assistant.embed import MODEL_NAME as EMBED_MODEL
 from codebase_assistant.index import INDEX_DIR
@@ -78,6 +87,7 @@ def main() -> None:
     parser.add_argument("--grid", action="store_true", help="only the recall grid, no reranking")
     parser.add_argument("--only", nargs="+", help="question ids, e.g. a one-question smoke test")
     parser.add_argument("--resume", type=Path, help="trace file to continue")
+    parser.add_argument("--gold", choices=GOLD_CHOICES, default=ACTIVE_GOLD, help="gold version")
     args = parser.parse_args()
 
     from transformers import AutoTokenizer
@@ -85,13 +95,13 @@ def main() -> None:
     from codebase_assistant.index import VectorIndex
     from codebase_assistant.retrieve import HybridRetriever, merge_candidates
 
-    questions = load_questions()
+    questions = load_questions(args.gold)
     records = load_pattern_records(questions)
     if args.only:
         records = [r for r in records if r["id"] in set(args.only)]
     n = len(records)
     real = {r["id"] for r in records if questions[r["id"]].get("source") in REAL_USER_SOURCES}
-    print(f"{n} questions ({len(real)} from real users), index {args.index_dir}")
+    print(f"{n} questions ({len(real)} from real users), index {args.index_dir}, gold {args.gold}")
 
     vectors, was_cached, embed_s = query_vectors([questions[r["id"]]["question"] for r in records])
     print(f"query vectors: {sum(was_cached)} cached, {n - sum(was_cached)} embedded now")
@@ -140,7 +150,7 @@ def main() -> None:
                 got, got_real, sizes, toks = 0, 0, [], []
                 for r in records:
                     p = pool(r["id"], rg, vec)
-                    found = gold_rank(p, questions[r["id"]]["gold"]) is not None
+                    found = gold_rank(p, gold_spans(questions[r["id"]])) is not None
                     got += found
                     got_real += found and r["id"] in real
                     sizes.append(len(p))
@@ -167,9 +177,11 @@ def main() -> None:
         "labels": True,
         "rg_k": args.rg,
         "vec_k": args.vec,
+        "gold": args.gold,
         "git": git_commit(),
     }
     tag = f"{reranker.model.replace('/', '_').replace(':', '_')}_rg{args.rg}_vec{args.vec}"
+    tag += f"_gold{args.gold}"
     out_path = args.resume or RUNS / f"{datetime.now():%Y%m%d-%H%M%S}_hybrid_{tag}.jsonl"
     rows = load_jsonl(args.resume) if args.resume else []
     done = {d["id"] for d in rows}
@@ -179,7 +191,7 @@ def main() -> None:
 
     with out_path.open("a", encoding="utf-8") as f:
         for r, cached in zip(records, was_cached, strict=True):
-            rid, gold = r["id"], questions[r["id"]]["gold"]
+            rid, gold = r["id"], gold_spans(questions[r["id"]])
             if rid in done:
                 continue
             rg_kept = rg_all[rid][: args.rg]
