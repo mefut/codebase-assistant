@@ -143,7 +143,6 @@ def test_q07_returned_response_skips_model_and_keeps_own_background():
 
     client = TestClient(app)
     response = client.get("/no-own-background")
-    # response_model=int would reject this dict if serialization ran.
     assert response.status_code == 200
     assert response.json() == {"not": "an int"}
     assert ran == ["collected"]
@@ -180,7 +179,7 @@ def test_q09_default_validation_handler_is_422_with_detail():
 def test_q10_tuple_becomes_list_with_items_encoded():
     result = jsonable_encoder((1, "a", date(2026, 11, 24)))
     assert type(result) is list
-    assert result == [1, "a", "2026-11-24"]  # the date item was encoded too
+    assert result == [1, "a", "2026-11-24"]
 
 
 def test_q11_chunked_upload_over_limit_gets_413():
@@ -191,7 +190,7 @@ def test_q11_chunked_upload_over_limit_gets_413():
         return len(payload)
 
     def chunks():
-        for _ in range(5 * 16):  # 5 MiB in 64 KiB chunks, no Content-Length
+        for _ in range(5 * 16):
             yield b"x" * 65536
 
     response = TestClient(app).post(
@@ -226,7 +225,6 @@ class CountingBody(httpx.AsyncByteStream):
 
 
 def _post(app, path, body, raise_app_exceptions=False):
-    # httpx's ASGI transport pulls the body lazily; Starlette's TestClient reads it all first.
     async def send():
         transport = httpx.ASGITransport(app=app, raise_app_exceptions=raise_app_exceptions)
         async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
@@ -249,11 +247,9 @@ def test_q11_limit_stops_reading_and_413_only_before_response_starts():
     def start_first():
         return StartThenRead()
 
-    # Control: under the limit, both routes read the whole body.
     assert _post(app, "/read-first", CountingBody(b"ok")).json() == 2
     assert _post(app, "/start-first", CountingBody(b"ok")).content == b"2"
 
-    # Response not started: 413, and reading stops at the chunk that crossed the limit.
     body = CountingBody(b"123", b"456", b"789")
     response = _post(app, "/read-first", body)
     assert response.status_code == 413

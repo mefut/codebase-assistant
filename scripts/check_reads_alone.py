@@ -14,9 +14,9 @@ Every gold and alternative span in a Python file is checked inside its group:
   lacks that function's def line(s).
 Markdown and other files have no syntax to check and are skipped.
 
-    uv run python scripts/check_reads_alone.py               # gold v2.1, all questions
-    uv run python scripts/check_reads_alone.py --v2 n022     # gold v2, some questions
-    uv run python scripts/check_reads_alone.py --verbose     # also list approved exceptions
+Gold v2.1, all questions:      uv run python scripts/check_reads_alone.py
+Gold v2, some questions:       uv run python scripts/check_reads_alone.py --v2 n022
+Also list approved exceptions: uv run python scripts/check_reads_alone.py --verbose
 
 Exit status 1 if any span is flagged.
 """
@@ -39,7 +39,7 @@ GOLD_FILES = {
     "2": (AUDIT_DIR / "gold_reading_audit.jsonl", "gold_v2", "gold_alternatives_v2"),
     "2.1": (AUDIT_DIR / "gold_v2_1.jsonl", "gold_v2_1", "gold_alternatives_v2_1"),
 }
-LONG_SIGNATURE = 20  # lines
+LONG_SIGNATURE = 20
 HEADER_WORDS = {"def", "async", "class", "if", "elif", "else", "for", "while", "with", "try"}
 HEADER_WORDS |= {"except", "finally", "match", "case"}
 CATCH_ALL = re.compile(r"^except\s*(:|(Exception|BaseException)\b)")
@@ -59,8 +59,8 @@ class Statement:
 @dataclass(frozen=True)
 class Function:
     name: str
-    start: int  # the def line
-    signature_end: int  # line of the ":" that ends the signature
+    start: int
+    signature_end: int
     end: int
 
 
@@ -68,7 +68,7 @@ class Function:
 class Source:
     lines: list[str]
     statements: list[Statement]
-    depth_after: dict[int, int]  # bracket depth at the end of each line that has a token
+    depth_after: dict[int, int]
     functions: list[Function]
 
     def depth(self, line: int) -> int:
@@ -120,7 +120,6 @@ def check_span(g: dict, group: list[dict]) -> tuple[list[str], list[str]]:
     }
     flags, approved = [], []
 
-    # bracket: unclosed brackets opened inside the span
     lowest = min(src.depth(n) for n in range(s - 1, e + 1))
     opened = src.depth(e) - lowest
     if opened > 0:

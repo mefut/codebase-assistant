@@ -4,7 +4,9 @@ Gold v2 (evals/audit/gold_reading_audit.jsonl) stays as it is, so the rule 7 sam
 from it can be reproduced. Every v2.1 change is written down in evals/audit/gold_v2_1_edits.json
 with its category and reason, and this script applies the changes and checks every span:
 
-    uv run python scripts/build_gold_v2_1.py          # writes evals/audit/gold_v2_1.jsonl
+    uv run python scripts/build_gold_v2_1.py
+
+It writes evals/audit/gold_v2_1.jsonl.
 
 A change either edits spans or records a non-span fix (a test, a check, a wording fix):
     {"category": ..., "group": 0, "replace": ["path:s-e", ...], "with": ["path:s-e", ...],
@@ -25,12 +27,12 @@ V2 = AUDIT_DIR / "gold_reading_audit.jsonl"
 EDITS = AUDIT_DIR / "gold_v2_1_edits.json"
 OUT = AUDIT_DIR / "gold_v2_1.jsonl"
 CATEGORIES = {
-    "reads_alone",  # rule 1 Reads alone: brackets, bodyless headers, branch headers, def lines
-    "sufficiency",  # a fact or link no gold line named
-    "non_an_twin",  # a docs_src *_non_an.py twin that states every MUST point
-    "docs_alternative",  # a docs or release-notes group that states every MUST point
-    "d029_test",  # a test now asserts every clause, or a check was documented (D-029, D-032)
-    "record_fix",  # wording, notes or checks in the record, no span change
+    "reads_alone",
+    "sufficiency",
+    "non_an_twin",
+    "docs_alternative",
+    "d029_test",
+    "record_fix",
 }
 
 

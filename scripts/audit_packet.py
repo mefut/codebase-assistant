@@ -3,7 +3,8 @@ nothing from retrieval (no runs, ranks, snippets or answers), per EVALS §3 rule
 
 Shows the question, reference answer, required points, each gold span with 2 lines of
 context on each side (gold lines marked '>', long lines in full), the verification test's
-source, the upstream test path, and the mechanical result from the latest gold mutation audit.
+source, the upstream test path, and the mechanical result from the latest gold mutation audit
+(which ran on gold v1 spans).
 
 Each span also gets an enclosing label from chunk.py (top-level function, Class.method,
 class header or Markdown section; no vector index). The label is reference only: it is not
@@ -11,19 +12,28 @@ gold, not written to any audit file and not scored. In the Markdown packet it co
 Reads-alone checklist item, so it cannot supply a signature that item asks the gold to show
 (D-033).
 
-By default the gold is v1 (from the question files). With --v2 it is the audited gold from
-evals/audit/gold_reading_audit.jsonl: gold_v2, gold_alternatives_v2, and the audit's
-verdict, relation, decisions, checks and notes.
+By default the gold is v1 (from the question files). With --v2 it is the audited gold v2
+(evals/audit/gold_reading_audit.jsonl: gold_v2, gold_alternatives_v2, and the audit's
+verdict, relation, decisions, checks and notes). With --v2-1 it is gold v2.1
+(evals/audit/gold_v2_1.jsonl, D-034), whose v2.1 changes are listed before the v2 decisions.
 
-    uv run python scripts/audit_packet.py n022 n025              # v1, terminal
-    uv run python scripts/audit_packet.py --v2 n022 n025         # v2, terminal
-    uv run python scripts/audit_packet.py --sample               # v2 Markdown review packet
-                                                                 # for the rule 7 sample
+Rule 7 sample (EVALS §3 rule 7): --draw SEED draws 6 questions per mechanical stratum with one
+random.Random(SEED), strata in the order ambiguous, docs_only, killed, each pool sorted by id.
+Seed 20261210 on gold v2 reproduces evals/audit/sample_rule7.json. --sample writes the
+Markdown packet for the drawn sample. Neither overwrites an existing file unless --force is
+given, so filled-in answers are not lost (D-033).
+
+v1, terminal:                     uv run python scripts/audit_packet.py n022 n025
+v2, terminal:                     uv run python scripts/audit_packet.py --v2 n022 n025
+v2.1, terminal:                   uv run python scripts/audit_packet.py --v2-1 n022 n025
+v2.1, draw and write the packet:  uv run python scripts/audit_packet.py --v2-1 --draw SEED --sample
 """
 
 import argparse
 import ast
+import datetime
 import json
+import random
 from functools import cache
 from pathlib import Path
 
@@ -33,12 +43,27 @@ ROOT = Path(__file__).resolve().parents[1]
 REPO = ROOT / "data" / "fastapi"
 QUESTION_FILES = [ROOT / "evals" / "questions.jsonl", ROOT / "evals" / "questions_new.jsonl"]
 AUDIT_DIR = ROOT / "evals" / "audit"
-READING_AUDIT = AUDIT_DIR / "gold_reading_audit.jsonl"
-SAMPLE = AUDIT_DIR / "sample_rule7.json"
-SAMPLE_PACKET = AUDIT_DIR / "rule7_review_packet.md"
+VERSIONS = {
+    "2": {
+        "audit": AUDIT_DIR / "gold_reading_audit.jsonl",
+        "gold": "gold_v2",
+        "alts": "gold_alternatives_v2",
+        "sample": AUDIT_DIR / "sample_rule7.json",
+        "packet": AUDIT_DIR / "rule7_review_packet.md",
+    },
+    "2.1": {
+        "audit": AUDIT_DIR / "gold_v2_1.jsonl",
+        "gold": "gold_v2_1",
+        "alts": "gold_alternatives_v2_1",
+        "sample": AUDIT_DIR / "sample_rule7_v2_1.json",
+        "packet": AUDIT_DIR / "rule7_review_packet_v2_1.md",
+    },
+}
+STRATA = ("ambiguous", "docs_only", "killed")
+STRATUM_OF = {"killed": "killed", "docs only": "docs_only"}
+PER_STRATUM = 6
 CONTEXT = 2
 
-# EVALS §3 rules 1-2 (D-031). Each item is judged on its own: one failure never fails another.
 CHECKLIST = [
     "Sufficient: the gold lines (best group) name every fact and link each MUST point needs.",
     "Minimal: no whole span, and no block unrelated to every MUST point, can be dropped.",
@@ -51,11 +76,18 @@ CHECKLIST = [
     "MUST points: each is confirmed by a qualifying check and supported by the corpus "
     "(D-029, D-032), whatever the Reads-alone answer.",
 ]
-READS_ALONE = 2  # index in CHECKLIST; enclosing labels are printed after this item
+READS_ALONE = 2
 
 
 def load(path: Path) -> list[dict]:
     return [json.loads(x) for x in path.read_text(encoding="utf-8").splitlines() if x.strip()]
+
+
+def write_new(path: Path, text: str, force: bool) -> None:
+    if path.exists() and not force:
+        raise SystemExit(f"{path.relative_to(ROOT)} exists; pass --force to overwrite it")
+    path.write_text(text, encoding="utf-8")
+    print(f"wrote {path.relative_to(ROOT)}")
 
 
 def test_sources(ref: str) -> str:
@@ -101,7 +133,6 @@ def enclosing(g: dict) -> str:
         for c in file_chunks(g["path"])
         if c.start_line <= g["end_line"] and g["start_line"] <= c.end_line
     ]
-    # chunk_label is "path | detail"; the span name already carries the path.
     labels = [
         f"{chunk_label(c).removeprefix(c.path + ' | ')} ({c.start_line}-{c.end_line})" for c in hits
     ]
@@ -127,20 +158,58 @@ def mechanical_lines(m: dict | None) -> list[str]:
     return out
 
 
-def gold_groups(q: dict, audit: dict | None) -> tuple[list[dict], list[list[dict]]]:
+def audit_lines(audit: dict) -> list[str]:
+    """v2.1 changes first, then the v2 decisions (spans as they were in v2)."""
+    out = []
+    for c in audit.get("changes", []):
+        where = {0: "gold", "new": "new alternative"}.get(
+            c.get("group"), f"alternative {c.get('group')}"
+        )
+        spans = ""
+        if "with" in c:
+            old = ", ".join(c.get("replace", [])) or "(none)"
+            spans = f" [{where}] {old} -> {', '.join(c['with'])}"
+        out.append(f"v2.1 {c['category']}{spans}: {c['reason']}")
+    prefix = "v2 " if "decisions_v2" in audit else ""
+    for d in audit.get("decisions", audit.get("decisions_v2", [])):
+        out.append(f"{prefix}{d['action']} {d['span']}: {d['reason']}")
+    return out
+
+
+def stratum(record: dict) -> str:
+    return STRATUM_OF.get(record["mech_status"], "ambiguous")
+
+
+def draw_sample(audits: dict, seed: int, version: str) -> dict:
+    pools = {s: sorted(qid for qid, r in audits.items() if stratum(r) == s) for s in STRATA}
+    rng = random.Random(seed)
+    return {
+        "seed": seed,
+        "rule": "EVALS §3 rule 7: 6 per stratum, strata by mechanical status",
+        "gold": str(VERSIONS[version]["audit"].relative_to(ROOT).as_posix()),
+        "drawn": datetime.date.today().isoformat(),
+        "method": "one random.Random(seed); strata in order ambiguous, docs_only, killed; "
+        "each pool sorted by id; rng.sample(pool, 6)",
+        "strata_sizes": {s: len(pools[s]) for s in STRATA},
+        "sample": {s: sorted(rng.sample(pools[s], PER_STRATUM)) for s in STRATA},
+    }
+
+
+def gold_groups(q: dict, audit: dict | None, version: str) -> tuple[list[dict], list[list[dict]]]:
     if audit is not None:
-        return audit["gold_v2"], audit["gold_alternatives_v2"]
+        v = VERSIONS[version]
+        return audit[v["gold"]], audit[v["alts"]]
     return q["gold"], q.get("gold_alternatives", [])
 
 
-def print_packet(q: dict, audit: dict | None, mech: dict | None) -> None:
+def print_packet(q: dict, audit: dict | None, mech: dict | None, version: str) -> None:
     print("=" * 100)
     print(f"{q['id']}  [{q['source']}]  {q['question']}")
     print(f"REFERENCE: {q['reference_answer']}")
     for i, p in enumerate(q.get("must_include", []), 1):
         print(f"MUST {i}: {p}")
-    gold, alts = gold_groups(q, audit)
-    label = "gold v2" if audit is not None else "gold"
+    gold, alts = gold_groups(q, audit, version)
+    label = f"gold v{version}" if audit is not None else "gold"
     for i, g in enumerate(gold, 1):
         print(f"\n--- {label} {i}: {span_name(g)}")
         print(span_view(g))
@@ -151,8 +220,8 @@ def print_packet(q: dict, audit: dict | None, mech: dict | None) -> None:
     if audit is not None:
         print(f"\nAUDIT verdict={audit['verdict']}  mechanical={audit['mech_status']}")
         print(f"RELATION: {audit['relation']}")
-        for d in audit["decisions"]:
-            print(f"  {d['action']}: {d['span']} ({d['reason']})")
+        for line in audit_lines(audit):
+            print(f"  {line}")
         for c in audit["checks"]:
             print(f"  check: {c}")
         if audit["notes"]:
@@ -162,34 +231,36 @@ def print_packet(q: dict, audit: dict | None, mech: dict | None) -> None:
     print(test_sources(v["ref"]))
     lines = mechanical_lines(mech)
     if lines:
-        print("\nMECHANICAL:")
+        print("\nMECHANICAL (mutation audit on gold v1 spans):")
         print("\n".join(f"  {x}" for x in lines))
     print("\nENCLOSING (reference only: not gold, not scored):")
     print("\n".join(f"  {enclosing(g)}" for g in all_spans(gold, alts)))
 
 
 def fence(text: str) -> str:
-    # Four backticks, so ``` inside docs spans does not close the block.
     return f"````text\n{text}\n````"
 
 
-def markdown_packet(q: dict, audit: dict, mech: dict | None, stratum: str, n: int) -> str:
-    out = [f"## {n}. {q['id']} ({stratum}, {q['source']})", "", f"**Question:** {q['question']}"]
+def markdown_packet(
+    q: dict, audit: dict, version: str, mech: dict | None, group: str, n: int
+) -> str:
+    gold, alts = gold_groups(q, audit, version)
+    out = [f"## {n}. {q['id']} ({group}, {q['source']})", "", f"**Question:** {q['question']}"]
     out += ["", f"**Reference:** {q['reference_answer']}", "", "**MUST points:**"]
     out += [f"{i}. {p}" for i, p in enumerate(q.get("must_include", []), 1)]
     out += [
         "",
         f"**Audit:** verdict `{audit['verdict']}`, mechanical status `{audit['mech_status']}`",
     ]
-    out += ["", f"**Relation:** {audit['relation']}", "", "**Gold v2:**", ""]
-    for g in audit["gold_v2"]:
+    out += ["", f"**Relation:** {audit['relation']}", "", f"**Gold v{version}:**", ""]
+    for g in gold:
         out += [f"`{span_name(g)}`", "", fence(span_view(g)), ""]
-    for k, group in enumerate(audit["gold_alternatives_v2"], 1):
+    for k, alt in enumerate(alts, 1):
         out += [f"**Alternative group {k}** (any one group is enough):", ""]
-        for g in group:
+        for g in alt:
             out += [f"`{span_name(g)}`", "", fence(span_view(g)), ""]
-    out += ["**Decisions:**"]
-    out += [f"- {d['action']} `{d['span']}`: {d['reason']}" for d in audit["decisions"]]
+    out += ["**Changes and decisions:**"]
+    out += [f"- {x}" for x in audit_lines(audit)]
     if audit["checks"]:
         out += ["", "**Checks run:**"] + [f"- {c}" for c in audit["checks"]]
     if audit["notes"]:
@@ -199,27 +270,28 @@ def markdown_packet(q: dict, audit: dict, mech: dict | None, stratum: str, n: in
     out += ["```python", test_sources(v["ref"]), "```"]
     lines = mechanical_lines(mech)
     if lines:
-        out += ["", "**Mechanical:**"] + [f"- {x}" for x in lines]
+        out += ["", "**Mechanical** (mutation audit on gold v1 spans):"]
+        out += [f"- {x}" for x in lines]
     out += ["", "**Checklist** (write yes or no after each, in order):", ""]
     for i, c in enumerate(CHECKLIST):
         out.append(f"- [ ] {c} yes/no:")
         if i == READS_ALONE:
             out += ["", "  *Enclosing code or section (reference only, not gold, not scored;"]
             out += ["  read after answering Reads alone):*", ""]
-            spans = all_spans(audit["gold_v2"], audit["gold_alternatives_v2"])
-            out += [f"  - `{enclosing(g)}`" for g in spans]
+            out += [f"  - `{enclosing(g)}`" for g in all_spans(gold, alts)]
             out.append("")
     out += ["- Overall: agree with the audit? yes/no:", "- If no, what is wrong:", "", "---", ""]
     return "\n".join(out)
 
 
-def write_sample_packet(questions: dict, audits: dict, mech: dict) -> None:
-    sample = json.loads(SAMPLE.read_text(encoding="utf-8"))
+def sample_packet(questions: dict, audits: dict, mech: dict, version: str) -> str:
+    sample = json.loads(VERSIONS[version]["sample"].read_text(encoding="utf-8"))
+    flag = " --v2-1" if version == "2.1" else ""
     head = [
-        "# Rule 7 review packet: gold v2 sample",
+        f"# Rule 7 review packet: gold v{version} sample",
         "",
         f"Seed {sample['seed']}, 6 questions per stratum (EVALS §3 rule 7). Generated by "
-        "`uv run python scripts/audit_packet.py --sample`; regenerate after any audit change.",
+        f"`uv run python scripts/audit_packet.py{flag} --sample`.",
         "No retrieval data (runs, ranks, snippets or answers) is in this file (rule 3).",
         "",
         "Gold lines are marked `>` and shown in full; the 2 lines around each span are context "
@@ -234,31 +306,43 @@ def write_sample_packet(questions: dict, audits: dict, mech: dict) -> None:
         "",
     ]
     body, n = [], 0
-    for stratum, ids in sample["sample"].items():
+    for group, ids in sample["sample"].items():
         for qid in ids:
             n += 1
-            body.append(markdown_packet(questions[qid], audits[qid], mech.get(qid), stratum, n))
-    SAMPLE_PACKET.write_text("\n".join(head) + "\n".join(body), encoding="utf-8")
-    print(f"wrote {SAMPLE_PACKET.relative_to(ROOT)} ({n} questions)")
+            body.append(
+                markdown_packet(questions[qid], audits[qid], version, mech.get(qid), group, n)
+            )
+    return "\n".join(head) + "\n".join(body)
 
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("ids", nargs="*")
     ap.add_argument("--v2", action="store_true", help="show the audited gold v2")
+    ap.add_argument("--v2-1", action="store_true", help="show gold v2.1 (D-034)")
+    ap.add_argument("--draw", type=int, metavar="SEED", help="draw the rule 7 sample")
     ap.add_argument("--sample", action="store_true", help="write the rule 7 Markdown packet")
+    ap.add_argument("--force", action="store_true", help="overwrite an existing sample/packet")
     args = ap.parse_args()
+    version = "2.1" if args.v2_1 else "2"
+    audited = args.v2 or args.v2_1 or args.sample or args.draw is not None
     questions = {q["id"]: q for f in QUESTION_FILES for q in load(f)}
     runs = sorted(AUDIT_DIR.glob("*_gold_mutation.jsonl"))
     mech = {r["id"]: r for r in load(runs[-1])} if runs else {}
-    audits = {r["id"]: r for r in load(READING_AUDIT)} if (args.v2 or args.sample) else {}
+    audits = {r["id"]: r for r in load(VERSIONS[version]["audit"])} if audited else {}
+    if args.draw is not None:
+        sample = draw_sample(audits, args.draw, version)
+        text = json.dumps(sample, indent=2, ensure_ascii=False) + "\n"
+        write_new(VERSIONS[version]["sample"], text, args.force)
     if args.sample:
-        write_sample_packet(questions, audits, mech)
+        text = sample_packet(questions, audits, mech, version)
+        write_new(VERSIONS[version]["packet"], text, args.force)
+    if args.draw is not None or args.sample:
         return
     for qid in sorted(set(args.ids)):
-        if args.v2 and qid not in audits:
-            raise SystemExit(f"{qid} has no reading-audit record")
-        print_packet(questions[qid], audits.get(qid), mech.get(qid))
+        if audited and qid not in audits:
+            raise SystemExit(f"{qid} has no gold v{version} record")
+        print_packet(questions[qid], audits.get(qid), mech.get(qid), version if audited else "1")
 
 
 if __name__ == "__main__":

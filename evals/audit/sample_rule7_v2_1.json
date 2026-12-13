@@ -1,0 +1,38 @@
+{
+  "seed": 20261214,
+  "rule": "EVALS §3 rule 7: 6 per stratum, strata by mechanical status",
+  "gold": "evals/audit/gold_v2_1.jsonl",
+  "drawn": "2026-12-14",
+  "method": "one random.Random(seed); strata in order ambiguous, docs_only, killed; each pool sorted by id; rng.sample(pool, 6)",
+  "strata_sizes": {
+    "ambiguous": 29,
+    "docs_only": 29,
+    "killed": 27
+  },
+  "sample": {
+    "ambiguous": [
+      "n005",
+      "n006",
+      "n022",
+      "n031",
+      "n037",
+      "q10"
+    ],
+    "docs_only": [
+      "n009",
+      "n010",
+      "n016",
+      "n027",
+      "n050",
+      "n058"
+    ],
+    "killed": [
+      "n002",
+      "n017",
+      "n067",
+      "n070",
+      "n074",
+      "q02"
+    ]
+  }
+}
