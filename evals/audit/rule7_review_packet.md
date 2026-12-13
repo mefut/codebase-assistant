@@ -102,13 +102,13 @@ def test_n022_route_class_override():
 
 **Checklist** (write yes or no after each):
 
-- [ ] Sufficient: reading only the gold lines (best group), every MUST point is supported. yes/no:
-- [ ] Minimal: no span or line could be dropped and still keep the group sufficient. yes/no:
-- [ ] Reads alone: each span is understandable without guessing its signature or branch. yes/no:
-- [ ] Alternatives: no other place in the corpus states the points as fully (spot check). yes/no:
-- [ ] MUST points: each one is confirmed by the test and backed by a gold line (D-029). yes/no:
-- Overall: agree with the audit? yes/no:
-- If no, what is wrong:
+- [ ] Sufficient: reading only the gold lines (best group), every MUST point is supported. yes/no: NO
+- [ ] Minimal: no span or line could be dropped and still keep the group sufficient. yes/no: YES
+- [ ] Reads alone: each span is understandable without guessing its signature or branch. yes/no: NO
+- [ ] Alternatives: no other place in the corpus states the points as fully (spot check). yes/no: YES
+- [ ] MUST points: each one is confirmed by the test and backed by a gold line (D-029). yes/no: NO
+- Overall: agree with the audit? yes/no: NO
+- If no, what is wrong: Over-trimmed into 3 disconnected fragments. Reading only the gold lines, you cannot tell `add_api_route` belongs to `APIRouter`, you cannot verify `route_class_override` (3140) is a parameter of `add_api_route` (3115) across the 22-line gap, and cutting 3193-3198 hides that `route_class` is actually used to construct the route without mutating `self.route_class`.
 
 ---
 
@@ -204,13 +204,13 @@ def test_n031_null_and_omitted_embedded_body():
 
 **Checklist** (write yes or no after each):
 
-- [ ] Sufficient: reading only the gold lines (best group), every MUST point is supported. yes/no:
-- [ ] Minimal: no span or line could be dropped and still keep the group sufficient. yes/no:
-- [ ] Reads alone: each span is understandable without guessing its signature or branch. yes/no:
-- [ ] Alternatives: no other place in the corpus states the points as fully (spot check). yes/no:
-- [ ] MUST points: each one is confirmed by the test and backed by a gold line (D-029). yes/no:
-- Overall: agree with the audit? yes/no:
-- If no, what is wrong:
+- [ ] Sufficient: reading only the gold lines (best group), every MUST point is supported. yes/no: NO
+- [ ] Minimal: no span or line could be dropped and still keep the group sufficient. yes/no: YES
+- [ ] Reads alone: each span is understandable without guessing its signature or branch. yes/no: NO
+- [ ] Alternatives: no other place in the corpus states the points as fully (spot check). yes/no: YES
+- [ ] MUST points: each one is confirmed by the test and backed by a gold line (D-029). yes/no: NO
+- Overall: agree with the audit? yes/no: NO
+- If no, what is wrong: Span 835-841 omits the `def _validate_value_with_model_field` signature, so reading only the gold lines cannot prove it is the function called at 1270-1271. Also, 1270-1271 cuts off its closing parenthesis on 1272, and 1261-1265 omits the enclosing `if` condition showing this is the embedded body branch.
 
 ---
 
@@ -340,12 +340,12 @@ def test_n054_schema_flag_on_model_fields():
 
 **Checklist** (write yes or no after each):
 
-- [ ] Sufficient: reading only the gold lines (best group), every MUST point is supported. yes/no:
-- [ ] Minimal: no span or line could be dropped and still keep the group sufficient. yes/no:
-- [ ] Reads alone: each span is understandable without guessing its signature or branch. yes/no:
-- [ ] Alternatives: no other place in the corpus states the points as fully (spot check). yes/no:
-- [ ] MUST points: each one is confirmed by the test and backed by a gold line (D-029). yes/no:
-- Overall: agree with the audit? yes/no:
+- [ ] Sufficient: reading only the gold lines (best group), every MUST point is supported. yes/no: YES
+- [ ] Minimal: no span or line could be dropped and still keep the group sufficient. yes/no: YES
+- [ ] Reads alone: each span is understandable without guessing its signature or branch. yes/no: YES
+- [ ] Alternatives: no other place in the corpus states the points as fully (spot check). yes/no: YES
+- [ ] MUST points: each one is confirmed by the test and backed by a gold line (D-029). yes/no: YES
+- Overall: agree with the audit? yes/no: YES
 - If no, what is wrong:
 
 ---
@@ -417,13 +417,13 @@ def test_n056_named_request_cookie():
 
 **Checklist** (write yes or no after each):
 
-- [ ] Sufficient: reading only the gold lines (best group), every MUST point is supported. yes/no:
-- [ ] Minimal: no span or line could be dropped and still keep the group sufficient. yes/no:
-- [ ] Reads alone: each span is understandable without guessing its signature or branch. yes/no:
-- [ ] Alternatives: no other place in the corpus states the points as fully (spot check). yes/no:
-- [ ] MUST points: each one is confirmed by the test and backed by a gold line (D-029). yes/no:
-- Overall: agree with the audit? yes/no:
-- If no, what is wrong:
+- [ ] Sufficient: reading only the gold lines (best group), every MUST point is supported. yes/no: YES
+- [ ] Minimal: no span or line could be dropped and still keep the group sufficient. yes/no: YES
+- [ ] Reads alone: each span is understandable without guessing its signature or branch. yes/no: YES
+- [ ] Alternatives: no other place in the corpus states the points as fully (spot check). yes/no: NO
+- [ ] MUST points: each one is confirmed by the test and backed by a gold line (D-029). yes/no: YES
+- Overall: agree with the audit? yes/no: NO
+- If no, what is wrong: Missing likely alternatives for the single remaining MUST point ("Cookie() reads a named request cookie")—e.g. the prose tutorial page (`docs/en/docs/tutorial/cookie-params.md`), the `_non_an` variant of `tutorial001.py`, or the `Cookie()` docstring—none of which are listed or noted as checked.
 
 ---
 
@@ -517,13 +517,13 @@ def test_q04_use_cache_false_does_not_overwrite_cached_value():
 
 **Checklist** (write yes or no after each):
 
-- [ ] Sufficient: reading only the gold lines (best group), every MUST point is supported. yes/no:
-- [ ] Minimal: no span or line could be dropped and still keep the group sufficient. yes/no:
-- [ ] Reads alone: each span is understandable without guessing its signature or branch. yes/no:
-- [ ] Alternatives: no other place in the corpus states the points as fully (spot check). yes/no:
-- [ ] MUST points: each one is confirmed by the test and backed by a gold line (D-029). yes/no:
-- Overall: agree with the audit? yes/no:
-- If no, what is wrong:
+- [ ] Sufficient: reading only the gold lines (best group), every MUST point is supported. yes/no: NO
+- [ ] Minimal: no span or line could be dropped and still keep the group sufficient. yes/no: YES
+- [ ] Reads alone: each span is understandable without guessing its signature or branch. yes/no: NO
+- [ ] Alternatives: no other place in the corpus states the points as fully (spot check). yes/no: YES
+- [ ] MUST points: each one is confirmed by the test and backed by a gold line (D-029). yes/no: NO
+- Overall: agree with the audit? yes/no: NO
+- If no, what is wrong: Line 748 is cut off mid-expression with an unclosed parenthesis (`elif _is_gen_callable(...) or _is_async_gen_callable(` without 749-750), and the `else:` span at 766-768 is detached across an 18-line gap—so reading only the gold lines cannot confirm `use_cache=False` reaches that call branch or what the skipped branches do.
 
 ---
 
@@ -613,13 +613,13 @@ def test_q07_returned_response_skips_model_and_keeps_own_background():
 
 **Checklist** (write yes or no after each):
 
-- [ ] Sufficient: reading only the gold lines (best group), every MUST point is supported. yes/no:
-- [ ] Minimal: no span or line could be dropped and still keep the group sufficient. yes/no:
-- [ ] Reads alone: each span is understandable without guessing its signature or branch. yes/no:
-- [ ] Alternatives: no other place in the corpus states the points as fully (spot check). yes/no:
-- [ ] MUST points: each one is confirmed by the test and backed by a gold line (D-029). yes/no:
-- Overall: agree with the audit? yes/no:
-- If no, what is wrong:
+- [ ] Sufficient: reading only the gold lines (best group), every MUST point is supported. yes/no: NO
+- [ ] Minimal: no span or line could be dropped and still keep the group sufficient. yes/no: YES
+- [ ] Reads alone: each span is understandable without guessing its signature or branch. yes/no: NO
+- [ ] Alternatives: no other place in the corpus states the points as fully (spot check). yes/no: YES
+- [ ] MUST points: each one is confirmed by the test and backed by a gold line (D-029). yes/no: NO
+- Overall: agree with the audit? yes/no: NO
+- If no, what is wrong: Over-trimmed in three ways: (1) cutting lines 772-782 detaches `else:` (771) from 783-784, so reading only gold lines cannot prove 783-784 sit inside that `else` branch; (2) line 784 cuts off `serialize_response(` mid-call, hiding `field=response_field` and `response_content=raw_response` (785-786) needed for MUST 1; (3) no enclosing class/function context is shown for line 767.
 
 ---
 
@@ -688,12 +688,12 @@ def test_n012_optional_query_group():
 
 **Checklist** (write yes or no after each):
 
-- [ ] Sufficient: reading only the gold lines (best group), every MUST point is supported. yes/no:
-- [ ] Minimal: no span or line could be dropped and still keep the group sufficient. yes/no:
-- [ ] Reads alone: each span is understandable without guessing its signature or branch. yes/no:
-- [ ] Alternatives: no other place in the corpus states the points as fully (spot check). yes/no:
-- [ ] MUST points: each one is confirmed by the test and backed by a gold line (D-029). yes/no:
-- Overall: agree with the audit? yes/no:
+- [ ] Sufficient: reading only the gold lines (best group), every MUST point is supported. yes/no: YES
+- [ ] Minimal: no span or line could be dropped and still keep the group sufficient. yes/no: YES
+- [ ] Reads alone: each span is understandable without guessing its signature or branch. yes/no: YES
+- [ ] Alternatives: no other place in the corpus states the points as fully (spot check). yes/no: YES (The entry for 0.159.0 in release-notes.md should be checked.)
+- [ ] MUST points: each one is confirmed by the test and backed by a gold line (D-029). yes/no: YES
+- Overall: agree with the audit? yes/no: YES
 - If no, what is wrong:
 
 ---
@@ -779,12 +779,12 @@ def test_n015_lifespan_in_testclient():
 
 **Checklist** (write yes or no after each):
 
-- [ ] Sufficient: reading only the gold lines (best group), every MUST point is supported. yes/no:
-- [ ] Minimal: no span or line could be dropped and still keep the group sufficient. yes/no:
-- [ ] Reads alone: each span is understandable without guessing its signature or branch. yes/no:
-- [ ] Alternatives: no other place in the corpus states the points as fully (spot check). yes/no:
-- [ ] MUST points: each one is confirmed by the test and backed by a gold line (D-029). yes/no:
-- Overall: agree with the audit? yes/no:
+- [ ] Sufficient: reading only the gold lines (best group), every MUST point is supported. yes/no: YES
+- [ ] Minimal: no span or line could be dropped and still keep the group sufficient. yes/no: YES
+- [ ] Reads alone: each span is understandable without guessing its signature or branch. yes/no: YES
+- [ ] Alternatives: no other place in the corpus states the points as fully (spot check). yes/no: YES
+- [ ] MUST points: each one is confirmed by the test and backed by a gold line (D-029). yes/no: YES
+- Overall: agree with the audit? yes/no: YES
 - If no, what is wrong:
 
 ---
@@ -849,12 +849,12 @@ def test_n027_dependency_and_handler_share_background_tasks():
 
 **Checklist** (write yes or no after each):
 
-- [ ] Sufficient: reading only the gold lines (best group), every MUST point is supported. yes/no:
-- [ ] Minimal: no span or line could be dropped and still keep the group sufficient. yes/no:
-- [ ] Reads alone: each span is understandable without guessing its signature or branch. yes/no:
-- [ ] Alternatives: no other place in the corpus states the points as fully (spot check). yes/no:
-- [ ] MUST points: each one is confirmed by the test and backed by a gold line (D-029). yes/no:
-- Overall: agree with the audit? yes/no:
+- [ ] Sufficient: reading only the gold lines (best group), every MUST point is supported. yes/no: YES
+- [ ] Minimal: no span or line could be dropped and still keep the group sufficient. yes/no: YES
+- [ ] Reads alone: each span is understandable without guessing its signature or branch. yes/no: YES
+- [ ] Alternatives: no other place in the corpus states the points as fully (spot check). yes/no: YES
+- [ ] MUST points: each one is confirmed by the test and backed by a gold line (D-029). yes/no: YES
+- Overall: agree with the audit? yes/no: YES
 - If no, what is wrong:
 
 ---
@@ -944,12 +944,12 @@ def test_n036_client_ip_behind_proxy():
 
 **Checklist** (write yes or no after each):
 
-- [ ] Sufficient: reading only the gold lines (best group), every MUST point is supported. yes/no:
-- [ ] Minimal: no span or line could be dropped and still keep the group sufficient. yes/no:
-- [ ] Reads alone: each span is understandable without guessing its signature or branch. yes/no:
-- [ ] Alternatives: no other place in the corpus states the points as fully (spot check). yes/no:
-- [ ] MUST points: each one is confirmed by the test and backed by a gold line (D-029). yes/no:
-- Overall: agree with the audit? yes/no:
+- [ ] Sufficient: reading only the gold lines (best group), every MUST point is supported. yes/no: YES
+- [ ] Minimal: no span or line could be dropped and still keep the group sufficient. yes/no: YES
+- [ ] Reads alone: each span is understandable without guessing its signature or branch. yes/no: YES
+- [ ] Alternatives: no other place in the corpus states the points as fully (spot check). yes/no: YES
+- [ ] MUST points: each one is confirmed by the test and backed by a gold line (D-029). yes/no: YES
+- Overall: agree with the audit? yes/no: YES
 - If no, what is wrong:
 
 ---
@@ -1057,13 +1057,13 @@ def test_n058_conditionally_register_one_route():
 
 **Checklist** (write yes or no after each):
 
-- [ ] Sufficient: reading only the gold lines (best group), every MUST point is supported. yes/no:
-- [ ] Minimal: no span or line could be dropped and still keep the group sufficient. yes/no:
-- [ ] Reads alone: each span is understandable without guessing its signature or branch. yes/no:
-- [ ] Alternatives: no other place in the corpus states the points as fully (spot check). yes/no:
-- [ ] MUST points: each one is confirmed by the test and backed by a gold line (D-029). yes/no:
-- Overall: agree with the audit? yes/no:
-- If no, what is wrong:
+- [ ] Sufficient: reading only the gold lines (best group), every MUST point is supported. yes/no: YES
+- [ ] Minimal: no span or line could be dropped and still keep the group sufficient. yes/no: YES
+- [ ] Reads alone: each span is understandable without guessing its signature or branch. yes/no: NO
+- [ ] Alternatives: no other place in the corpus states the points as fully (spot check). yes/no: NO
+- [ ] MUST points: each one is confirmed by the test and backed by a gold line (D-029). yes/no: YES
+- Overall: agree with the audit? yes/no: NO
+- If no, what is wrong: `docs_src/dependencies/tutorial006.py:13-20` cuts off right after `async def read_items():`, dropping its 1-line body on line 21 and leaving a syntactically incomplete function definition just to save one line. Also, no check is noted for likely alternatives to `tutorial006.py` (such as a `_non_an` variant or the prose tutorial for path-operation dependencies).
 
 ---
 
@@ -1126,13 +1126,13 @@ def test_q11_chunked_upload_over_limit_gets_413():
 
 **Checklist** (write yes or no after each):
 
-- [ ] Sufficient: reading only the gold lines (best group), every MUST point is supported. yes/no:
-- [ ] Minimal: no span or line could be dropped and still keep the group sufficient. yes/no:
-- [ ] Reads alone: each span is understandable without guessing its signature or branch. yes/no:
-- [ ] Alternatives: no other place in the corpus states the points as fully (spot check). yes/no:
-- [ ] MUST points: each one is confirmed by the test and backed by a gold line (D-029). yes/no:
-- Overall: agree with the audit? yes/no:
-- If no, what is wrong:
+- [ ] Sufficient: reading only the gold lines (best group), every MUST point is supported. yes/no: YES
+- [ ] Minimal: no span or line could be dropped and still keep the group sufficient. yes/no: YES
+- [ ] Reads alone: each span is understandable without guessing its signature or branch. yes/no: YES
+- [ ] Alternatives: no other place in the corpus states the points as fully (spot check). yes/no: NO
+- [ ] MUST points: each one is confirmed by the test and backed by a gold line (D-029). yes/no: YES
+- Overall: agree with the audit? yes/no: NO
+- If no, what is wrong: Audit notes explicitly admit that a likely code alternative in `fastapi/_body_limit.py` was not checked. That file should be inspected and either added as an OR alternative or explicitly ruled out.
 
 ---
 
@@ -1227,13 +1227,13 @@ def test_n021_multi_method_operation_ids():
 
 **Checklist** (write yes or no after each):
 
-- [ ] Sufficient: reading only the gold lines (best group), every MUST point is supported. yes/no:
-- [ ] Minimal: no span or line could be dropped and still keep the group sufficient. yes/no:
-- [ ] Reads alone: each span is understandable without guessing its signature or branch. yes/no:
-- [ ] Alternatives: no other place in the corpus states the points as fully (spot check). yes/no:
-- [ ] MUST points: each one is confirmed by the test and backed by a gold line (D-029). yes/no:
-- Overall: agree with the audit? yes/no:
-- If no, what is wrong:
+- [ ] Sufficient: reading only the gold lines (best group), every MUST point is supported. yes/no: NO
+- [ ] Minimal: no span or line could be dropped and still keep the group sufficient. yes/no: YES
+- [ ] Reads alone: each span is understandable without guessing its signature or branch. yes/no: NO
+- [ ] Alternatives: no other place in the corpus states the points as fully (spot check). yes/no: YES
+- [ ] MUST points: each one is confirmed by the test and backed by a gold line (D-029). yes/no: NO
+- Overall: agree with the audit? yes/no: NO
+- If no, what is wrong: Two issues: (1) spans 288-291 and 295-297 omit the `def get_openapi_operation_metadata` signature, so reading only the gold lines cannot verify they are the function called at 336-338; (2) cutting 3 lines (292-294) needlessly splits a short 10-line block (288-297) right inside the `if operation_id in operation_ids:` branch, detaching `warnings.warn` (295) from its condition.
 
 ---
 
@@ -1358,13 +1358,13 @@ def test_n042_slash_redirect_owner():
 
 **Checklist** (write yes or no after each):
 
-- [ ] Sufficient: reading only the gold lines (best group), every MUST point is supported. yes/no:
-- [ ] Minimal: no span or line could be dropped and still keep the group sufficient. yes/no:
-- [ ] Reads alone: each span is understandable without guessing its signature or branch. yes/no:
-- [ ] Alternatives: no other place in the corpus states the points as fully (spot check). yes/no:
-- [ ] MUST points: each one is confirmed by the test and backed by a gold line (D-029). yes/no:
-- Overall: agree with the audit? yes/no:
-- If no, what is wrong:
+- [ ] Sufficient: reading only the gold lines (best group), every MUST point is supported. yes/no: NO
+- [ ] Minimal: no span or line could be dropped and still keep the group sufficient. yes/no: YES
+- [ ] Reads alone: each span is understandable without guessing its signature or branch. yes/no: NO
+- [ ] Alternatives: no other place in the corpus states the points as fully (spot check). yes/no: YES
+- [ ] MUST points: each one is confirmed by the test and backed by a gold line (D-029). yes/no: NO
+- Overall: agree with the audit? yes/no: NO
+- If no, what is wrong: Multiple cuts break readability and completeness: (1) `fastapi/applications.py:1008-1010` cuts off mid-call with an unclosed parenthesis (`routing.APIRouter(`); (2) `fastapi/routing.py:2945-2955` ends on a bare `if match != Match.NONE:` with its body (`2973-2976`) detached across a 17-line gap; (3) splitting `410` from `417-419` leaves "With this app" referring to the cut example; and (4) none of the spans show `include_router` using the app's router so that the sub-router's `redirect_slashes=False` is ignored.
 
 ---
 
@@ -1459,13 +1459,13 @@ def test_n067_additional_response_media_type():
 
 **Checklist** (write yes or no after each):
 
-- [ ] Sufficient: reading only the gold lines (best group), every MUST point is supported. yes/no:
-- [ ] Minimal: no span or line could be dropped and still keep the group sufficient. yes/no:
-- [ ] Reads alone: each span is understandable without guessing its signature or branch. yes/no:
-- [ ] Alternatives: no other place in the corpus states the points as fully (spot check). yes/no:
-- [ ] MUST points: each one is confirmed by the test and backed by a gold line (D-029). yes/no:
-- Overall: agree with the audit? yes/no:
-- If no, what is wrong:
+- [ ] Sufficient: reading only the gold lines (best group), every MUST point is supported. yes/no: NO
+- [ ] Minimal: no span or line could be dropped and still keep the group sufficient. yes/no: YES
+- [ ] Reads alone: each span is understandable without guessing its signature or branch. yes/no: NO
+- [ ] Alternatives: no other place in the corpus states the points as fully (spot check). yes/no: YES
+- [ ] MUST points: each one is confirmed by the test and backed by a gold line (D-029). yes/no: NO
+- Overall: agree with the audit? yes/no: NO
+- If no, what is wrong: Over-trimmed in three ways: (1) lines 492-494 cut off `additional_schema = (` mid-expression with an unclosed parenthesis, dropping lines 495-496; (2) line 448 is an isolated `elif route_response_media_type:` detached from 460-464 across an 11-line gap, with no preceding `if`; and (3) 491-494 omits the enclosing `route.responses` / model context, so reading only gold lines cannot tell `process_response` is an additional modeled error response.
 
 ---
 
@@ -1560,13 +1560,13 @@ def test_n074_included_static_mount(tmp_path: Path):
 
 **Checklist** (write yes or no after each):
 
-- [ ] Sufficient: reading only the gold lines (best group), every MUST point is supported. yes/no:
-- [ ] Minimal: no span or line could be dropped and still keep the group sufficient. yes/no:
-- [ ] Reads alone: each span is understandable without guessing its signature or branch. yes/no:
-- [ ] Alternatives: no other place in the corpus states the points as fully (spot check). yes/no:
-- [ ] MUST points: each one is confirmed by the test and backed by a gold line (D-029). yes/no:
-- Overall: agree with the audit? yes/no:
-- If no, what is wrong:
+- [ ] Sufficient: reading only the gold lines (best group), every MUST point is supported. yes/no: NO
+- [ ] Minimal: no span or line could be dropped and still keep the group sufficient. yes/no: YES
+- [ ] Reads alone: each span is understandable without guessing its signature or branch. yes/no: NO
+- [ ] Alternatives: no other place in the corpus states the points as fully (spot check). yes/no: YES
+- [ ] MUST points: each one is confirmed by the test and backed by a gold line (D-029). yes/no: NO
+- Overall: agree with the audit? yes/no: NO
+- If no, what is wrong: Span `1835-1842` omits its enclosing method/class signature and cuts off `return _EffectiveRouteContext(...)` (lines 1843-1846). Reading only the gold lines, you cannot tell where the rewritten `starlette_route` goes or verify that it feeds `self.effective_route_contexts()` and `route_context.url_path_for(...)` in `1961-1967`.
 
 ---
 
@@ -1648,12 +1648,12 @@ def test_q01_endpoint_override_keeps_inherited_field_limit():
 
 **Checklist** (write yes or no after each):
 
-- [ ] Sufficient: reading only the gold lines (best group), every MUST point is supported. yes/no:
-- [ ] Minimal: no span or line could be dropped and still keep the group sufficient. yes/no:
-- [ ] Reads alone: each span is understandable without guessing its signature or branch. yes/no:
-- [ ] Alternatives: no other place in the corpus states the points as fully (spot check). yes/no:
-- [ ] MUST points: each one is confirmed by the test and backed by a gold line (D-029). yes/no:
-- Overall: agree with the audit? yes/no:
+- [ ] Sufficient: reading only the gold lines (best group), every MUST point is supported. yes/no: YES
+- [ ] Minimal: no span or line could be dropped and still keep the group sufficient. yes/no: YES
+- [ ] Reads alone: each span is understandable without guessing its signature or branch. yes/no: YES
+- [ ] Alternatives: no other place in the corpus states the points as fully (spot check). yes/no: YES
+- [ ] MUST points: each one is confirmed by the test and backed by a gold line (D-029). yes/no: YES
+- Overall: agree with the audit? yes/no: YES
 - If no, what is wrong:
 
 ---
@@ -1719,12 +1719,12 @@ def test_q06_invalid_json_is_json_invalid_with_body_offset():
 
 **Checklist** (write yes or no after each):
 
-- [ ] Sufficient: reading only the gold lines (best group), every MUST point is supported. yes/no:
-- [ ] Minimal: no span or line could be dropped and still keep the group sufficient. yes/no:
-- [ ] Reads alone: each span is understandable without guessing its signature or branch. yes/no:
-- [ ] Alternatives: no other place in the corpus states the points as fully (spot check). yes/no:
-- [ ] MUST points: each one is confirmed by the test and backed by a gold line (D-029). yes/no:
-- Overall: agree with the audit? yes/no:
-- If no, what is wrong:
+- [ ] Sufficient: reading only the gold lines (best group), every MUST point is supported. yes/no: YES
+- [ ] Minimal: no span or line could be dropped and still keep the group sufficient. yes/no: YES
+- [ ] Reads alone: each span is understandable without guessing its signature or branch. yes/no: NO
+- [ ] Alternatives: no other place in the corpus states the points as fully (spot check). yes/no: YES
+- [ ] MUST points: each one is confirmed by the test and backed by a gold line (D-029). yes/no: YES
+- Overall: agree with the audit? yes/no: NO
+- If no, what is wrong: Lines 489-494 cut off mid-expression with three unclosed delimiters (`RequestValidationError(`, `[`, `{`) and omit the `raise` statement, leaving a syntactically broken fragment just to trim a short 16-line `except` block.
 
 ---
