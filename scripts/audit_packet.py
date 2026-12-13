@@ -2,8 +2,14 @@
 nothing from retrieval (no runs, ranks, snippets or answers), per EVALS §3 rule 3.
 
 Shows the question, reference answer, required points, each gold span with 2 lines of
-context on each side (gold lines marked '>'), the verification test's source, the
-upstream test path, and the mechanical result from the latest gold mutation audit.
+context on each side (gold lines marked '>', long lines in full), the verification test's
+source, the upstream test path, and the mechanical result from the latest gold mutation audit.
+
+Each span also gets an enclosing label from chunk.py (top-level function, Class.method,
+class header or Markdown section; no vector index). The label is reference only: it is not
+gold, not written to any audit file and not scored. In the Markdown packet it comes after the
+Reads-alone checklist item, so it cannot supply a signature that item asks the gold to show
+(D-033).
 
 By default the gold is v1 (from the question files). With --v2 it is the audited gold from
 evals/audit/gold_reading_audit.jsonl: gold_v2, gold_alternatives_v2, and the audit's
@@ -18,7 +24,10 @@ verdict, relation, decisions, checks and notes.
 import argparse
 import ast
 import json
+from functools import cache
 from pathlib import Path
+
+from codebase_assistant.chunk import Chunk, chunk_file, chunk_label
 
 ROOT = Path(__file__).resolve().parents[1]
 REPO = ROOT / "data" / "fastapi"
@@ -29,13 +38,20 @@ SAMPLE = AUDIT_DIR / "sample_rule7.json"
 SAMPLE_PACKET = AUDIT_DIR / "rule7_review_packet.md"
 CONTEXT = 2
 
+# EVALS §3 rules 1-2 (D-031). Each item is judged on its own: one failure never fails another.
 CHECKLIST = [
-    "Sufficient: reading only the gold lines (best group), every MUST point is supported.",
-    "Minimal: no span or line could be dropped and still keep the group sufficient.",
-    "Reads alone: each span is understandable without guessing its signature or branch.",
-    "Alternatives: no other place in the corpus states the points as fully (spot check).",
-    "MUST points: each one is confirmed by the test and backed by a gold line (D-029).",
+    "Sufficient: the gold lines (best group) name every fact and link each MUST point needs.",
+    "Minimal: no whole span, and no block unrelated to every MUST point, can be dropped.",
+    "Reads alone: no span ends inside a bracket it opened (a 20+ line signature may close "
+    "in a later span of the group) or on a header without its body (a def may, if the group "
+    "shows its body); a called function body keeps its def; elif/else, bare and catch-all "
+    "except keep their if/try or a sibling (an except naming its error reads alone).",
+    "Alternatives: no other corpus place or group (docs, code, _non_an twin) states every "
+    "MUST point as fully.",
+    "MUST points: each is confirmed by a qualifying check and supported by the corpus "
+    "(D-029, D-032), whatever the Reads-alone answer.",
 ]
+READS_ALONE = 2  # index in CHECKLIST; enclosing labels are printed after this item
 
 
 def load(path: Path) -> list[dict]:
@@ -66,9 +82,34 @@ def span_view(g: dict) -> str:
     out = []
     for n in range(lo, hi + 1):
         mark = ">" if g["start_line"] <= n <= g["end_line"] else " "
-        # rstrip: blank source lines would leave trailing spaces (pre-commit rejects them).
-        out.append(f"{mark}{n:5}: {lines[n - 1][:160]}".rstrip())
+        out.append(f"{mark}{n:5}: {lines[n - 1]}".rstrip())
     return "\n".join(out)
+
+
+@cache
+def file_chunks(path: str) -> tuple[Chunk, ...]:
+    return tuple(chunk_file(REPO, path))
+
+
+def enclosing(g: dict) -> str:
+    """Reference-only label: every chunk.py chunk the span overlaps.
+    Code inside a nested function is labelled with its top-level function, because chunk.py
+    only splits top-level functions and class methods.
+    """
+    hits = [
+        c
+        for c in file_chunks(g["path"])
+        if c.start_line <= g["end_line"] and g["start_line"] <= c.end_line
+    ]
+    # chunk_label is "path | detail"; the span name already carries the path.
+    labels = [
+        f"{chunk_label(c).removeprefix(c.path + ' | ')} ({c.start_line}-{c.end_line})" for c in hits
+    ]
+    return f"{span_name(g)} -> " + ("; ".join(labels) or "no chunk")
+
+
+def all_spans(gold: list[dict], alts: list[list[dict]]) -> list[dict]:
+    return [*gold, *(g for group in alts for g in group)]
 
 
 def mechanical_lines(m: dict | None) -> list[str]:
@@ -123,6 +164,8 @@ def print_packet(q: dict, audit: dict | None, mech: dict | None) -> None:
     if lines:
         print("\nMECHANICAL:")
         print("\n".join(f"  {x}" for x in lines))
+    print("\nENCLOSING (reference only: not gold, not scored):")
+    print("\n".join(f"  {enclosing(g)}" for g in all_spans(gold, alts)))
 
 
 def fence(text: str) -> str:
@@ -157,8 +200,15 @@ def markdown_packet(q: dict, audit: dict, mech: dict | None, stratum: str, n: in
     lines = mechanical_lines(mech)
     if lines:
         out += ["", "**Mechanical:**"] + [f"- {x}" for x in lines]
-    out += ["", "**Checklist** (write yes or no after each):", ""]
-    out += [f"- [ ] {c} yes/no:" for c in CHECKLIST]
+    out += ["", "**Checklist** (write yes or no after each, in order):", ""]
+    for i, c in enumerate(CHECKLIST):
+        out.append(f"- [ ] {c} yes/no:")
+        if i == READS_ALONE:
+            out += ["", "  *Enclosing code or section (reference only, not gold, not scored;"]
+            out += ["  read after answering Reads alone):*", ""]
+            spans = all_spans(audit["gold_v2"], audit["gold_alternatives_v2"])
+            out += [f"  - `{enclosing(g)}`" for g in spans]
+            out.append("")
     out += ["- Overall: agree with the audit? yes/no:", "- If no, what is wrong:", "", "---", ""]
     return "\n".join(out)
 
@@ -172,9 +222,11 @@ def write_sample_packet(questions: dict, audits: dict, mech: dict) -> None:
         "`uv run python scripts/audit_packet.py --sample`; regenerate after any audit change.",
         "No retrieval data (runs, ranks, snippets or answers) is in this file (rule 3).",
         "",
-        "Gold lines are marked `>`; the 2 lines around each span are context only. A question "
-        "passes when every checklist item is yes. Report failures as count/18 with the "
-        "upper bound from EVALS §3.",
+        "Gold lines are marked `>` and shown in full; the 2 lines around each span are context "
+        "only. The enclosing labels after the Reads-alone item come from `chunk.py` and are "
+        "reference only (not gold, not scored). A question passes when every checklist item is "
+        "yes; the items are judged independently (EVALS §3 rule 1). Report failures as count/18 "
+        "with the one-sided 95% Clopper–Pearson upper bound (EVALS §3 rule 7).",
         "",
         "Strata: " + ", ".join(f"{k} {v}" for k, v in sample["strata_sizes"].items()),
         "",

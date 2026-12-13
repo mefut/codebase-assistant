@@ -14,6 +14,7 @@ from datetime import date
 from pathlib import Path
 from typing import Annotated
 
+import anyio
 import fastapi
 import httpx
 import pytest
@@ -28,7 +29,7 @@ from fastapi import (
     UploadFile,
 )
 from fastapi.encoders import jsonable_encoder
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from fastapi.testclient import TestClient
 
 FASTAPI_ROOT = Path(__file__).resolve().parents[2] / "data" / "fastapi"
@@ -45,18 +46,30 @@ def test_q01_endpoint_override_keeps_inherited_field_limit():
     def override(a: Annotated[str, Form()], b: Annotated[str, Form()]):
         return "ok"
 
+    @router.post("/upload-inherited")
+    def upload_inherited(files: Annotated[list[UploadFile], File()]):
+        return len(files)
+
+    @router.post("/upload-override", form_limits={"max_files": 10})
+    def upload_override(files: Annotated[list[UploadFile], File()]):
+        return len(files)
+
     app = FastAPI()
     app.include_router(router)
     client = TestClient(app)
-    # Two text fields exceed the inherited max_fields=1,
-    # although the endpoint only overrode max_files.
     response = client.post("/override-files-only", data={"a": "1", "b": "2"})
     assert response.status_code == 400
+    six = [("files", (f"{i}.txt", b"x")) for i in range(6)]
+    assert client.post("/upload-inherited", files=six).status_code == 400
+    assert client.post("/upload-override", files=six).json() == 6
+    eleven = [("files", (f"{i}.txt", b"x")) for i in range(11)]
+    assert client.post("/upload-override", files=eleven).status_code == 400
 
 
 def test_q02_no_openapi_url_means_no_swagger_ui():
     app = FastAPI(openapi_url=None, docs_url="/docs")
     assert TestClient(app).get("/docs").status_code == 404
+    assert TestClient(FastAPI(docs_url="/docs")).get("/docs").status_code == 200
 
 
 def test_q03_override_resolves_replacements_own_dependencies():
@@ -187,6 +200,76 @@ def test_q11_chunked_upload_over_limit_gets_413():
     assert response.status_code == 413
 
 
+class StartThenRead(Response):
+    """Sends the response start first, then reads the request body."""
+
+    async def __call__(self, scope, receive, send):
+        await send({"type": "http.response.start", "status": 200, "headers": []})
+        size, more = 0, True
+        while more:
+            message = await receive()
+            size += len(message.get("body", b""))
+            more = message.get("more_body", False)
+        await send({"type": "http.response.body", "body": str(size).encode()})
+
+
+class CountingBody(httpx.AsyncByteStream):
+    """Request body sent chunk by chunk with no Content-Length; records what was read."""
+
+    def __init__(self, *chunks: bytes):
+        self.chunks, self.consumed = chunks, []
+
+    async def __aiter__(self):
+        for chunk in self.chunks:
+            self.consumed.append(chunk)
+            yield chunk
+
+
+def _post(app, path, body, raise_app_exceptions=False):
+    # httpx's ASGI transport pulls the body lazily; Starlette's TestClient reads it all first.
+    async def send():
+        transport = httpx.ASGITransport(app=app, raise_app_exceptions=raise_app_exceptions)
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            with anyio.fail_after(5):
+                return await client.post(
+                    path, content=body, headers={"content-type": "application/octet-stream"}
+                )
+
+    return anyio.run(send)
+
+
+def test_q11_limit_stops_reading_and_413_only_before_response_starts():
+    app = FastAPI(max_body_size=5)
+
+    @app.post("/read-first")
+    def read_first(data: Annotated[bytes, Body(media_type="application/octet-stream")]):
+        return len(data)
+
+    @app.post("/start-first")
+    def start_first():
+        return StartThenRead()
+
+    # Control: under the limit, both routes read the whole body.
+    assert _post(app, "/read-first", CountingBody(b"ok")).json() == 2
+    assert _post(app, "/start-first", CountingBody(b"ok")).content == b"2"
+
+    # Response not started: 413, and reading stops at the chunk that crossed the limit.
+    body = CountingBody(b"123", b"456", b"789")
+    response = _post(app, "/read-first", body)
+    assert response.status_code == 413
+    assert response.json() == {"detail": "Content Too Large"}
+    assert body.consumed == [b"123", b"456"]
+
+    body = CountingBody(b"123", b"456", b"789")
+    response = _post(app, "/start-first", body)
+    assert response.status_code == 200
+    assert response.content == b""
+    assert body.consumed == [b"123", b"456"]
+    with pytest.raises(RuntimeError, match="response already started") as info:
+        _post(app, "/start-first", CountingBody(b"123", b"456", b"789"), True)
+    assert info.value.__cause__.status_code == 413
+
+
 def test_q12_too_many_files_gets_400():
     app = FastAPI()
 
@@ -252,8 +335,6 @@ def test_q14_reusing_one_depends_shares_the_limit():
     assert _max_concurrent_sessions(share_one_depends=True) == 5
 
 
-# Known distractors: release notes mention GitHub API rate limits hit by FastAPI's own
-# CI scripts. They are not a FastAPI feature, but ripgrep mode will surface them for q16.
 KNOWN_DISTRACTORS = {
     ("release-notes.md", 2725),
     ("release-notes.md", 5001),
@@ -263,7 +344,7 @@ KNOWN_DISTRACTORS = {
 
 @pytest.mark.parametrize(
     "pattern",
-    [r"\badmin\s+(panel|interface|site)\b", r"\brate[\s_-]?limit"],  # \b avoids "sepaRATE LIMIT"
+    [r"\badmin\s+(panel|interface|site)\b", r"\brate[\s_-]?limit"],
 )
 def test_q15_q16_unanswerable_features_absent_from_corpus(pattern):
     corpus = [FASTAPI_ROOT / "fastapi", FASTAPI_ROOT / "docs" / "en", FASTAPI_ROOT / "docs_src"]

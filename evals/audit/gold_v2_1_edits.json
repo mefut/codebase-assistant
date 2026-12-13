@@ -1,0 +1,1243 @@
+{
+  "about": "Gold v2.1 = gold v2 (evals/audit/gold_reading_audit.jsonl) plus these reviewed changes, applied by scripts/build_gold_v2_1.py (EVALS §3, D-031 to D-033). Built blind to retrieval: alternatives were found by reading and by rg keyword searches over docs/en, never by the retriever or evals/runs.",
+  "records": {
+    "n001": {
+      "changes": [
+        {
+          "category": "reads_alone",
+          "group": 0,
+          "replace": [
+            "fastapi/routing.py:3997-4015"
+          ],
+          "with": [
+            "fastapi/routing.py:3997-4031"
+          ],
+          "reason": "4004 'return self.api_route(' ended the span inside its bracket; the call closes at 4031"
+        }
+      ],
+      "relation": "AND: 3997-4031 show router.get (its docstring example, then its body) delegating to api_route with methods=[\"GET\"] only; 1362-1366 return 405 when the request method is not in the route's methods (point 1); 6027-6029 show @router.head registering a HEAD handler (point 2)."
+    },
+    "n002": {
+      "changes": [
+        {
+          "category": "reads_alone",
+          "group": 0,
+          "replace": [
+            "fastapi/openapi/utils.py:235-247"
+          ],
+          "with": [
+            "fastapi/openapi/utils.py:223-247"
+          ],
+          "reason": "235-247 are the body of get_openapi_operation_request_body, which 370 calls; its def (223-231) added"
+        }
+      ],
+      "relation": "AND: constants 1 lists the methods that get a request body (DELETE yes, OPTIONS no); 369-377 add requestBody only for those methods (point 2, and point 1 for DELETE); 223-247 are get_openapi_operation_request_body, which builds the body schema and marks it required when the model is required (point 1)."
+    },
+    "n006": {
+      "changes": [
+        {
+          "category": "reads_alone",
+          "group": 0,
+          "replace": [
+            "fastapi/routing.py:3317-3320",
+            "fastapi/routing.py:3329-3330"
+          ],
+          "with": [
+            "fastapi/routing.py:3317-3335"
+          ],
+          "reason": "the signature opened at 3317 closes at 3324 and the APIWebSocketRoute( call opened at 3329 closes at 3335; merged (3325-3328 copy the dependencies)"
+        }
+      ],
+      "relation": "AND: 3317-3335 are add_api_websocket_route building its route with self.prefix + path (point 1); 2810-2816 show add_websocket_route passing path to the base router unchanged (point 2)."
+    },
+    "n008": {
+      "changes": [
+        {
+          "category": "reads_alone",
+          "group": 0,
+          "replace": [
+            "fastapi/sse.py:83-91"
+          ],
+          "with": [
+            "fastapi/sse.py:83-96"
+          ],
+          "reason": "Doc( and Annotated[ opened in the span close at 95-96"
+        }
+      ],
+      "relation": "AND: 75-77 say data is always JSON-serialized and strings are quoted (point 1); 83-96 declare raw_data, placed in the data field without JSON encoding (point 2). Each covers one point."
+    },
+    "n014": {
+      "changes": [
+        {
+          "category": "reads_alone",
+          "group": 0,
+          "replace": [
+            "docs_src/custom_docs_ui/tutorial001.py:8-15"
+          ],
+          "with": [
+            "docs_src/custom_docs_ui/tutorial001.py:8-19"
+          ],
+          "reason": "the get_swagger_ui_html( call opened at 13 closes at 19"
+        },
+        {
+          "category": "reads_alone",
+          "group": 0,
+          "replace": [
+            "fastapi/applications.py:1174-1176"
+          ],
+          "with": [
+            "fastapi/applications.py:1174-1180"
+          ],
+          "reason": "the get_swagger_ui_html( call opened at 1174 closes at 1180"
+        },
+        {
+          "category": "reads_alone",
+          "group": 0,
+          "replace": [
+            "fastapi/openapi/docs.py:157-159"
+          ],
+          "with": [
+            "fastapi/openapi/docs.py:40-40",
+            "fastapi/openapi/docs.py:136-136",
+            "fastapi/openapi/docs.py:157-159"
+          ],
+          "reason": "157-159 are in the body of get_swagger_ui_html, which the other spans call; its 97-line signature is a long signature, so its def line (40) and closing line (136) are added"
+        }
+      ],
+      "relation": "AND: the example (8-19) disables the built-in page (docs_url=None) and registers GET /docs returning get_swagger_ui_html with a title argument (point 1); applications 1174-1180 show the built-in page is what appends ' - Swagger UI'; docs.py 40 and 136 open and close get_swagger_ui_html's signature, and 157-159 put its title argument straight into <title> (point 2)."
+    },
+    "n017": {
+      "changes": [
+        {
+          "category": "reads_alone",
+          "group": 0,
+          "replace": [
+            "fastapi/openapi/utils.py:395-397",
+            "fastapi/openapi/utils.py:403-410"
+          ],
+          "with": [
+            "fastapi/openapi/utils.py:395-410"
+          ],
+          "reason": "395-397 ended on 'else:' without its body (403-407); merged with 403-410 (398-402 are a comment)"
+        }
+      ],
+      "relation": "AND: 395-410 use the route's status_code as the main response when it is set (point 1), otherwise take the response class default (200), and document it (point 2, the default stays); 465-478 add each responses entry as an extra status code (point 2, responses only add documentation)."
+    },
+    "n021": {
+      "changes": [
+        {
+          "category": "reads_alone",
+          "group": 0,
+          "replace": [
+            "fastapi/openapi/utils.py:288-291",
+            "fastapi/openapi/utils.py:295-297"
+          ],
+          "with": [
+            "fastapi/openapi/utils.py:279-281",
+            "fastapi/openapi/utils.py:288-297"
+          ],
+          "reason": "288-297 are the body of get_openapi_operation_metadata, which 336 calls; its def (279-281) added; 288-291 and 295-297 merged (292-294 add the file name to the message)"
+        }
+      ],
+      "relation": "AND: 335-338 build one operation per method of the route (point 1); 279-281 open get_openapi_operation_metadata; 288-297 use route.unique_id when no operation_id is set, warn when the ID repeats, and use the same ID (point 2)."
+    },
+    "n024": {
+      "changes": [
+        {
+          "category": "reads_alone",
+          "group": 0,
+          "replace": [
+            "fastapi/openapi/utils.py:509-515"
+          ],
+          "with": [
+            "fastapi/openapi/utils.py:509-521"
+          ],
+          "reason": "the dict opened at 514 closes at 521"
+        }
+      ],
+      "relation": "Single span: 509-521 add the automatic 422 only when none of 422, 4XX or default is already in the responses (point 1); the declared 4XX is left as is (point 2).",
+      "notes": "v2.1: release-notes.md:7411 ('Fix handling 4XX responses overriding default 422 validation error responses') was considered and rejected as an alternative: on its own it can be read either way."
+    },
+    "n028": {
+      "changes": [
+        {
+          "category": "reads_alone",
+          "group": 0,
+          "replace": [
+            "fastapi/routing.py:3115-3115",
+            "fastapi/routing.py:3171-3171"
+          ],
+          "with": [
+            "fastapi/routing.py:3115-3115",
+            "fastapi/routing.py:3170-3171"
+          ],
+          "reason": "add_api_route's 56-line signature (3115-3170) is a long signature: its closing line 3170 added so the head at 3115 closes in the group"
+        },
+        {
+          "category": "reads_alone",
+          "group": 0,
+          "replace": [
+            "fastapi/routing.py:3193-3193"
+          ],
+          "with": [
+            "fastapi/routing.py:3193-3225"
+          ],
+          "reason": "the route_class( call opened at 3193 closes at 3225"
+        },
+        {
+          "category": "reads_alone",
+          "group": 0,
+          "replace": [
+            "fastapi/routing.py:2561-2562",
+            "fastapi/routing.py:2571-2571"
+          ],
+          "with": [
+            "fastapi/routing.py:2561-2571"
+          ],
+          "reason": "the Annotated[ opened at 2561 closes at 2571; merged (2563-2570 are its Doc text)"
+        },
+        {
+          "category": "reads_alone",
+          "group": 0,
+          "replace": [
+            "fastapi/routing.py:2793-2793",
+            "fastapi/routing.py:2801-2807"
+          ],
+          "with": [
+            "fastapi/routing.py:2793-2807"
+          ],
+          "reason": "the add_route signature opened at 2793 closes at 2800; merged with 2801-2807"
+        },
+        {
+          "category": "reads_alone",
+          "group": 0,
+          "replace": [
+            "fastapi/openapi/utils.py:620-623"
+          ],
+          "with": [
+            "fastapi/openapi/utils.py:620-629"
+          ],
+          "reason": "the get_openapi_path( call opened at 623 closes at 629"
+        }
+      ],
+      "relation": "AND: add_api_route (3115, closing at 3170) builds its route with the router's route_class (3171, 3193-3225), which defaults to APIRoute (2561-2571) (point 1); add_route (2793-2807) hands the endpoint to Starlette's plain add_route; the OpenAPI generator keeps only APIRoute instances (535-540) and builds paths only for those (620-629) (point 2)."
+    },
+    "n031": {
+      "changes": [
+        {
+          "category": "reads_alone",
+          "group": 0,
+          "replace": [
+            "fastapi/dependencies/utils.py:1270-1271"
+          ],
+          "with": [
+            "fastapi/dependencies/utils.py:1270-1272"
+          ],
+          "reason": "the _validate_value_with_model_field( call closes at 1272"
+        },
+        {
+          "category": "reads_alone",
+          "group": 0,
+          "replace": [
+            "fastapi/dependencies/utils.py:835-841"
+          ],
+          "with": [
+            "fastapi/dependencies/utils.py:832-841"
+          ],
+          "reason": "835-841 are the body of _validate_value_with_model_field, which 1270 calls; its def (832-834) added"
+        },
+        {
+          "category": "docs_alternative",
+          "group": "new",
+          "with": [
+            "docs/en/docs/release-notes.md:358"
+          ],
+          "reason": "says defaults apply only when the value is omitted (point 1) and an explicit null is validated as None, which non-nullable types reject even with a default, for parameters inside JSON objects too (point 2)"
+        }
+      ],
+      "relation": "Gold (AND): 1261-1265 read the embedded field with Undefined only when the key is missing, so an explicit null becomes None; 1270-1272 pass it to _validate_value_with_model_field; 832-841 are that function: it uses the default for Undefined (point 1) and validates anything else, so None is validated against int and rejected (point 2). Alternative: release-notes 358 says null is validated as None, non-nullable types reject it even when a default is defined, and defaults apply only when the value is omitted (both points)."
+    },
+    "n032": {
+      "changes": [
+        {
+          "category": "docs_alternative",
+          "group": "new",
+          "with": [
+            "docs/en/docs/release-notes.md:368"
+          ],
+          "reason": "says unselected inputs (empty filename and content) are ignored in lists of files (point 1) and named zero-byte files are still accepted (point 2)"
+        }
+      ],
+      "relation": "Gold (AND): 848-850 define an empty file input as an UploadFile with filename \"\" and size 0; 856-863 drop such items from a list read from form data. The unnamed part is skipped (point 1); blank.txt has a filename, so it is kept (point 2). Alternative: release-notes 368 says unselected browser file inputs are ignored in lists of files and named zero-byte files are still accepted (both points)."
+    },
+    "n037": {
+      "changes": [
+        {
+          "category": "d029_test",
+          "reason": "recorded the corpus-wide search behind the note that inspect.signature following __wrapped__ is not stated in the corpus (D-031 absence claims)"
+        }
+      ],
+      "checks": [
+        "absence search (D-031): rg -n '__wrapped__|follow_wrapped' fastapi docs/en docs_src pyproject.toml -> 0 lines; inspect.unwrap appears only as calls (dependencies/utils.py:249, 275; dependencies/models.py:25); no corpus line says inspect.signature follows __wrapped__"
+      ]
+    },
+    "n038": {
+      "changes": [
+        {
+          "category": "reads_alone",
+          "group": 0,
+          "replace": [
+            "fastapi/dependencies/utils.py:539-542"
+          ],
+          "with": [
+            "fastapi/dependencies/utils.py:527-527",
+            "fastapi/dependencies/utils.py:530-542"
+          ],
+          "reason": "539 elif needs its if (530); 530-542 is the whole chain. 527 is the comment that states the enclosing branch's condition (neither a marker nor a Depends found); the elif at 528 itself is left out because its own if (513-526) handles Request-like annotations, 16 lines unrelated to the question"
+        },
+        {
+          "category": "non_an_twin",
+          "group": "new",
+          "with": [
+            "fastapi/dependencies/utils.py:527-527",
+            "fastapi/dependencies/utils.py:530-542",
+            "docs_src/query_param_models/tutorial001_non_an.py:9-18",
+            "docs/en/docs/tutorial/query-params-str-validations.md:241",
+            "docs/en/docs/tutorial/query-params-str-validations.md:247-253"
+          ],
+          "reason": "tutorial001_non_an.py 9-18 declare the same model with a list[str] field as FilterParams = Query() (point 2 declaration); the other spans are the gold's"
+        },
+        {
+          "category": "docs_alternative",
+          "group": "new",
+          "with": [
+            "docs/en/docs/tutorial/body.md:151",
+            "docs/en/docs/tutorial/query-params-str-validations.md:268",
+            "docs_src/query_param_models/tutorial001.py:9-18",
+            "docs/en/docs/tutorial/query-params-str-validations.md:241",
+            "docs/en/docs/tutorial/query-params-str-validations.md:247-253"
+          ],
+          "reason": "body.md 151 (a singular type is a query parameter) and query-params-str-validations 268 (a list needs Query, otherwise it is a request body) state point 1 in the docs; the point 2 spans are the gold's"
+        }
+      ],
+      "relation": "Gold (AND): 527 says this branch handles parameters with neither a marker nor a Depends; 530-542 then infer Path, File, Body for a non-scalar annotation and Query for a scalar (point 1); tutorial001 declares a model with a list[str] field as Annotated[Model, Query()]; 241 and 247-253 say a Query list receives repeated keys as a Python list (point 2). Twin group: the same with tutorial001_non_an.py 9-18 (FilterParams = Query()). Docs group: body.md 151 says a singular type is a query parameter and query-params-str-validations 268 says a list must use Query or it is read as a body (point 1), with the gold's point-2 spans."
+    },
+    "n041": {
+      "changes": [
+        {
+          "category": "reads_alone",
+          "group": 0,
+          "replace": [
+            "fastapi/routing.py:3587-3588",
+            "fastapi/routing.py:3598-3601"
+          ],
+          "with": [
+            "fastapi/routing.py:3582-3601"
+          ],
+          "reason": "3587 'else:' needs its 'if prefix:' (3582) and 3588 'for' needs its body; merged into the whole if/else"
+        }
+      ],
+      "relation": "AND: 3582-3601: when there is no prefix, any route with an empty path raises FastAPIError 'Prefix and path cannot be both empty' (point 1); 1482-1483: an included route's path is prefix + route path, so prefix='/reports' serves /reports (point 2)."
+    },
+    "n042": {
+      "changes": [
+        {
+          "category": "reads_alone",
+          "group": 0,
+          "replace": [
+            "fastapi/applications.py:1008-1010"
+          ],
+          "with": [
+            "fastapi/applications.py:1008-1025"
+          ],
+          "reason": "the routing.APIRouter( call opened at 1008 closes at 1025"
+        },
+        {
+          "category": "reads_alone",
+          "group": 0,
+          "replace": [
+            "fastapi/routing.py:2945-2955",
+            "fastapi/routing.py:2973-2976"
+          ],
+          "with": [
+            "fastapi/routing.py:2945-2976"
+          ],
+          "reason": "2955 'if match != Match.NONE:' needs its body, which runs to 2976; merged (2956-2972 are a telemetry block, kept because no shorter span ends cleanly)"
+        },
+        {
+          "category": "docs_alternative",
+          "group": "new",
+          "with": [
+            "fastapi/applications.py:410",
+            "fastapi/applications.py:417-419",
+            "docs/en/docs/release-notes.md:4909"
+          ],
+          "reason": "release-notes 4909 says redirect_slashes can be disabled at the FastAPI app level (point 2); 410 and 417-419 are the gold's point-1 lines"
+        }
+      ],
+      "relation": "Gold (AND): 410 and 417-419 say the app's redirect_slashes defaults to True and redirects /items to /items/ with 307 (point 1); 1008-1025 build the app's router from the app's redirect_slashes (point 2: the app's setting is the one used); 2945-2976 are that router trying the other slash form and redirecting when a route matches. Alternative: 410 and 417-419 (point 1) with release-notes 4909, which says redirect_slashes can be disabled at the FastAPI app level (point 2)."
+    },
+    "n045": {
+      "changes": [
+        {
+          "category": "reads_alone",
+          "group": 0,
+          "replace": [
+            "fastapi/sse.py:123-131"
+          ],
+          "with": [
+            "fastapi/sse.py:123-134"
+          ],
+          "reason": "Doc( and Annotated[ opened in the span close at 133-134"
+        }
+      ],
+      "relation": "Single span: retry is in milliseconds (128, point 1) and declared Field(ge=0), a non-negative integer, so zero is accepted and negatives rejected (125, 131, point 2); 132-134 close the declaration."
+    },
+    "n046": {
+      "changes": [
+        {
+          "category": "reads_alone",
+          "group": 0,
+          "replace": [
+            "fastapi/encoders.py:206-210",
+            "fastapi/encoders.py:217-217"
+          ],
+          "with": [
+            "fastapi/encoders.py:129-129",
+            "fastapi/encoders.py:206-218"
+          ],
+          "reason": "Doc( and Annotated[ opened at 206-208 close at 216-217; merged. 298 now calls jsonable_encoder recursively, so its 90-line signature needs its def line (129) and closing line (218), which also say whose parameter sqlalchemy_safe is"
+        },
+        {
+          "category": "reads_alone",
+          "group": 0,
+          "replace": [
+            "fastapi/encoders.py:288-294"
+          ],
+          "with": [
+            "fastapi/encoders.py:288-306",
+            "fastapi/encoders.py:316-316"
+          ],
+          "reason": "the condition opened at 289 closes at 297 and ends on 'if (...):'; its body is shown by the key encoding (298-306) and the insert into the output (316); 307-315 encode the value"
+        }
+      ],
+      "relation": "AND: 129 and 218 open and close jsonable_encoder's signature; 206-217 declare its sqlalchemy_safe parameter, which excludes keys starting with _sa and defaults to True (point 1); 288-306 and 316 encode and keep a key only when sqlalchemy_safe is False or the key does not start with _sa (point 2)."
+    },
+    "n051": {
+      "changes": [
+        {
+          "category": "reads_alone",
+          "group": 0,
+          "replace": [
+            "docs_src/request_form_models/tutorial006.py:9-22"
+          ],
+          "with": [
+            "docs_src/request_form_models/tutorial006.py:9-23"
+          ],
+          "reason": "the span ended on the handler header 'async def create_contact(...):' (20-22); its body (23) added"
+        },
+        {
+          "category": "non_an_twin",
+          "group": "new",
+          "with": [
+            "docs_src/request_form_models/tutorial006_non_an.py:9-23",
+            "docs/en/docs/tutorial/request-form-models.md:104-110"
+          ],
+          "reason": "tutorial006_non_an.py 9-23 declare Person | Company | None = Form(default=None, discriminator=\"kind\") (both points, declaration); the docs lines are the gold's"
+        }
+      ],
+      "relation": "Gold (AND): the example declares Person | Company | None with Form(discriminator=\"kind\") = None and returns it (points 1 and 2, declaration); the docs say an empty form gives None and the kind value selects the model (point 2, outcome). Twin group: tutorial006_non_an.py 9-23 (Form(default=None, discriminator=\"kind\")) with the same docs lines."
+    },
+    "n052": {
+      "changes": [
+        {
+          "category": "reads_alone",
+          "group": 0,
+          "replace": [
+            "fastapi/routing.py:394-403"
+          ],
+          "with": [
+            "fastapi/routing.py:388-403"
+          ],
+          "reason": "394-403 are the body of _build_response_args, which 691 and 730 call; its def (388-390) added"
+        },
+        {
+          "category": "reads_alone",
+          "group": 0,
+          "replace": [
+            "fastapi/routing.py:691-697"
+          ],
+          "with": [
+            "fastapi/routing.py:691-698"
+          ],
+          "reason": "the StreamingResponse( call opened at 694 closes at 698"
+        },
+        {
+          "category": "docs_alternative",
+          "group": "new",
+          "with": [
+            "docs/en/docs/release-notes.md:653",
+            "fastapi/routing.py:388-403"
+          ],
+          "reason": "release-notes 653 says status_code is no longer ignored for SSE and JSONL streaming endpoints (point 1); 388-403 let the injected response's status override it (point 2)"
+        }
+      ],
+      "relation": "Gold (AND): 691-698 (SSE) and 730-737 (JSON Lines) both build their StreamingResponse from _build_response_args(status_code=...) (point 1 applies to both); 388-403 are _build_response_args: it uses the route's status_code and then lets a status set on the injected Response override it (point 2). Alternative: release-notes 653 says status_code is honored for SSE and JSONL streaming endpoints (point 1) with 388-403 (point 2)."
+    },
+    "n054": {
+      "changes": [
+        {
+          "category": "d029_test",
+          "reason": "recorded the repo-wide include_in_schema search that proves point 2's absence (Onur, 2026-12-12: keep the gold, record the grep)"
+        }
+      ],
+      "checks": [
+        "absence search (D-031): rg -n 'include_in_schema' fastapi -> 105 lines; the only parameter-level read is openapi/utils.py:177 (getattr(parent.field_info, 'include_in_schema', True)); the rest are route or router flags (openapi/utils.py:323, 554; routing.py) and assignments (params.py:87, 560), so neither 185-219 nor dependencies/utils.py:193-200 (_get_flat_fields_from_params) checks a model field's include_in_schema"
+      ]
+    },
+    "n055": {
+      "changes": [
+        {
+          "category": "reads_alone",
+          "group": 1,
+          "replace": [
+            "fastapi/applications.py:2033-2038"
+          ],
+          "with": [
+            "fastapi/applications.py:2033-2049"
+          ],
+          "reason": "Doc( and Annotated[ close at 2049 ('] = False,')"
+        },
+        {
+          "category": "reads_alone",
+          "group": 2,
+          "replace": [
+            "fastapi/applications.py:2432-2437"
+          ],
+          "with": [
+            "fastapi/applications.py:2432-2448"
+          ],
+          "reason": "Doc( and Annotated[ close at 2448 ('] = False,')"
+        },
+        {
+          "category": "reads_alone",
+          "group": 3,
+          "replace": [
+            "fastapi/applications.py:2836-2841"
+          ],
+          "with": [
+            "fastapi/applications.py:2836-2852"
+          ],
+          "reason": "Doc( and Annotated[ close at 2852 ('] = False,')"
+        },
+        {
+          "category": "reads_alone",
+          "group": 4,
+          "replace": [
+            "fastapi/applications.py:3240-3245"
+          ],
+          "with": [
+            "fastapi/applications.py:3240-3256"
+          ],
+          "reason": "Doc( and Annotated[ close at 3256 ('] = False,')"
+        },
+        {
+          "category": "reads_alone",
+          "group": 5,
+          "replace": [
+            "fastapi/applications.py:3639-3644"
+          ],
+          "with": [
+            "fastapi/applications.py:3639-3655"
+          ],
+          "reason": "Doc( and Annotated[ close at 3655 ('] = False,')"
+        },
+        {
+          "category": "reads_alone",
+          "group": 6,
+          "replace": [
+            "fastapi/applications.py:4038-4043"
+          ],
+          "with": [
+            "fastapi/applications.py:4038-4054"
+          ],
+          "reason": "Doc( and Annotated[ close at 4054 ('] = False,')"
+        },
+        {
+          "category": "reads_alone",
+          "group": 7,
+          "replace": [
+            "fastapi/applications.py:4437-4442"
+          ],
+          "with": [
+            "fastapi/applications.py:4437-4453"
+          ],
+          "reason": "Doc( and Annotated[ close at 4453 ('] = False,')"
+        },
+        {
+          "category": "reads_alone",
+          "group": 8,
+          "replace": [
+            "fastapi/applications.py:4841-4846"
+          ],
+          "with": [
+            "fastapi/applications.py:4841-4857"
+          ],
+          "reason": "Doc( and Annotated[ close at 4857 ('] = False,')"
+        },
+        {
+          "category": "reads_alone",
+          "group": 9,
+          "replace": [
+            "fastapi/routing.py:3867-3872"
+          ],
+          "with": [
+            "fastapi/routing.py:3867-3883"
+          ],
+          "reason": "Doc( and Annotated[ close at 3883 ('] = False,')"
+        },
+        {
+          "category": "reads_alone",
+          "group": 10,
+          "replace": [
+            "fastapi/routing.py:4270-4275"
+          ],
+          "with": [
+            "fastapi/routing.py:4270-4286"
+          ],
+          "reason": "Doc( and Annotated[ close at 4286 ('] = False,')"
+        },
+        {
+          "category": "reads_alone",
+          "group": 11,
+          "replace": [
+            "fastapi/routing.py:4678-4683"
+          ],
+          "with": [
+            "fastapi/routing.py:4678-4694"
+          ],
+          "reason": "Doc( and Annotated[ close at 4694 ('] = False,')"
+        },
+        {
+          "category": "reads_alone",
+          "group": 12,
+          "replace": [
+            "fastapi/routing.py:5086-5091"
+          ],
+          "with": [
+            "fastapi/routing.py:5086-5102"
+          ],
+          "reason": "Doc( and Annotated[ close at 5102 ('] = False,')"
+        },
+        {
+          "category": "reads_alone",
+          "group": 13,
+          "replace": [
+            "fastapi/routing.py:5489-5494"
+          ],
+          "with": [
+            "fastapi/routing.py:5489-5505"
+          ],
+          "reason": "Doc( and Annotated[ close at 5505 ('] = False,')"
+        },
+        {
+          "category": "reads_alone",
+          "group": 14,
+          "replace": [
+            "fastapi/routing.py:5892-5897"
+          ],
+          "with": [
+            "fastapi/routing.py:5892-5908"
+          ],
+          "reason": "Doc( and Annotated[ close at 5908 ('] = False,')"
+        },
+        {
+          "category": "reads_alone",
+          "group": 15,
+          "replace": [
+            "fastapi/routing.py:6300-6305"
+          ],
+          "with": [
+            "fastapi/routing.py:6300-6316"
+          ],
+          "reason": "Doc( and Annotated[ close at 6316 ('] = False,')"
+        },
+        {
+          "category": "reads_alone",
+          "group": 16,
+          "replace": [
+            "fastapi/routing.py:6708-6713"
+          ],
+          "with": [
+            "fastapi/routing.py:6708-6724"
+          ],
+          "reason": "Doc( and Annotated[ close at 6724 ('] = False,')"
+        }
+      ],
+      "relation_unchanged": true
+    },
+    "n056": {
+      "changes": [
+        {
+          "category": "non_an_twin",
+          "group": "new",
+          "with": [
+            "docs_src/cookie_params/tutorial001_non_an.py:6-8"
+          ],
+          "reason": "reads the named cookie with Cookie(default=None), the only MUST point"
+        },
+        {
+          "category": "record_fix",
+          "reason": "D-029 wording corrected (D-031 review): the removed point had no docs line, but the code does read request.cookies"
+        },
+        {
+          "category": "d029_test",
+          "reason": "recorded the search behind the D-029 wording"
+        }
+      ],
+      "relation": "Gold: tutorial001.py 8-10 read a named cookie with Cookie() (the only required point after D-029). Twin: tutorial001_non_an.py 6-8 do the same with Cookie(default=None).",
+      "checks": [
+        "absence search (D-031): rg -n 'request\\.cookies' docs/en docs_src -> 0 lines; in fastapi it is read at dependencies/utils.py:789 and security/api_key.py:319"
+      ],
+      "notes": "D-029 wording (2026-12-12): the removed point ('request.cookies provides the incoming cookie mapping') has no docs line telling users to read request.cookies; the code itself reads it at dependencies/utils.py:789 and security/api_key.py:319."
+    },
+    "n057": {
+      "changes": [
+        {
+          "category": "d029_test",
+          "reason": "point 2 is documented as documentation verification (D-032): the test cannot see Swagger UI's rendering"
+        }
+      ],
+      "checks": [
+        "documentation verification (D-032): point 2 (Swagger UI groups operations by tag) is UI behaviour; it rests on the gold lines path-operation-configuration.md:37 and metadata.md:43; the test asserts the OpenAPI tags that Swagger UI reads"
+      ]
+    },
+    "n058": {
+      "changes": [
+        {
+          "category": "reads_alone",
+          "group": 0,
+          "replace": [
+            "docs_src/dependencies/tutorial006.py:13-20"
+          ],
+          "with": [
+            "docs_src/dependencies/tutorial006.py:13-21"
+          ],
+          "reason": "the span ended on 'async def read_items():'; its body (21) added"
+        },
+        {
+          "category": "non_an_twin",
+          "group": "new",
+          "with": [
+            "docs_src/dependencies/tutorial006_non_an.py:11-19",
+            "docs/en/docs/advanced/path-operation-advanced-configuration.md:33-35"
+          ],
+          "reason": "tutorial006_non_an.py 11-19 show the same raising dependency in Header() default form (point 1); the docs lines are the gold's (point 2)"
+        }
+      ],
+      "relation": "Gold (AND): tutorial006 13-21 show a route-level dependency that raises HTTPException to block the request (point 1); the docs 33-35 say include_in_schema=False excludes the operation from the OpenAPI schema and docs (point 2). Twin group: tutorial006_non_an.py 11-19 with the same docs lines."
+    },
+    "n062": {
+      "changes": [
+        {
+          "category": "sufficiency",
+          "group": 0,
+          "replace": [
+            "fastapi/routing.py:257-262"
+          ],
+          "with": [
+            "fastapi/routing.py:250-262"
+          ],
+          "reason": "3625-3628 pass the app's lifespan first and the router's second; only the signature (250-252) says the first is original_context and the second nested_context, the names 262 orders; 253-256 open the merged lifespan"
+        }
+      ],
+      "relation": "AND: 3625-3628 merge the app's lifespan (first argument) with the included router's (second); 250-262 are _merge_lifespan_context, whose signature names them original_context and nested_context and which yields {**nested, **original}, so the app wins a shared key (point 1) and unique keys from both remain (point 2)."
+    },
+    "n063": {
+      "changes": [
+        {
+          "category": "reads_alone",
+          "group": 0,
+          "replace": [
+            "fastapi/routing.py:1549-1551"
+          ],
+          "with": [
+            "fastapi/routing.py:1549-1595"
+          ],
+          "reason": "the _populate_api_route_state( call opened at 1549 closes at 1595"
+        },
+        {
+          "category": "sufficiency",
+          "group": 0,
+          "replace": [
+            "fastapi/routing.py:1549-1595"
+          ],
+          "with": [
+            "fastapi/routing.py:1482-1483",
+            "fastapi/routing.py:1549-1595",
+            "fastapi/routing.py:1048-1050",
+            "fastapi/routing.py:1082-1082",
+            "fastapi/routing.py:1108-1108",
+            "fastapi/routing.py:1147-1155",
+            "fastapi/routing.py:926-932"
+          ],
+          "reason": "no gold line linked the include path to get_dependant: 1482-1483 make the path prefix + route path; in _populate_api_route_state (long signature: head 1048-1050, close 1082) 1108 compiles it to path_format and 1147-1155 build the dependant from path_format through _build_dependant_with_parameterless_dependencies, which calls get_dependant(path=path) (926-932)"
+        },
+        {
+          "category": "sufficiency",
+          "group": 0,
+          "replace": [
+            "fastapi/dependencies/utils.py:327-327"
+          ],
+          "with": [
+            "fastapi/dependencies/utils.py:305-315",
+            "fastapi/dependencies/utils.py:327-327"
+          ],
+          "reason": "327 is in get_dependant, which 932 now calls; its def (305-315) added"
+        },
+        {
+          "category": "sufficiency",
+          "group": 0,
+          "replace": [
+            "fastapi/dependencies/utils.py:422-424"
+          ],
+          "with": [
+            "fastapi/dependencies/utils.py:422-424",
+            "fastapi/dependencies/utils.py:530-534"
+          ],
+          "reason": "424 only sets is_path_param; 530-534 turn it into params.Path, the path classification OpenAPI shows (point 2)"
+        }
+      ],
+      "relation": "AND: 1482-1483 make an included route's path prefix + route path; 1549-1595 build the included route's state from that full path, /{team} prefix included; in _populate_api_route_state (1048-1050 ... 1082), 1108 compiles the path into path_format and 1147-1155 build the route's dependant from it through _build_dependant_with_parameterless_dependencies (926-932), which calls get_dependant(path=path); get_dependant (305-315) takes the path parameter names from that path (327); 422-424 mark a parameter as a path parameter when its name is among them and 530-534 give it params.Path, so team is a path parameter in OpenAPI (point 2); 1641-1649 fill path_params from the matched URL, which is where team is read from, not the query (point 1)."
+    },
+    "n064": {
+      "changes": [
+        {
+          "category": "reads_alone",
+          "group": 0,
+          "replace": [
+            "fastapi/utils.py:126-130"
+          ],
+          "with": [
+            "fastapi/utils.py:121-131"
+          ],
+          "reason": "126-130 are the docstring of get_value_or_default, which 1572 calls; its def (121-124) and the docstring quotes (125, 131) added"
+        }
+      ],
+      "relation": "AND: 1572-1576 list the include-time priority route class > included router default > inclusion default; utils 121-131 say get_value_or_default returns the first non-placeholder (both points)."
+    },
+    "n065": {
+      "changes": [
+        {
+          "category": "docs_alternative",
+          "group": "new",
+          "with": [
+            "docs/en/docs/advanced/security/http-basic-auth.md:7-9",
+            "fastapi/security/http.py:199-202"
+          ],
+          "reason": "7-9 say a request without credentials gets HTTP 401 and a WWW-Authenticate Basic header with an optional realm (point 1); 199-202 give the quoted realm format (point 2)"
+        }
+      ],
+      "relation": "Gold (AND): 207-211 raise the not-authenticated error when no Basic credentials are sent; 87-92 make it a 401 with the authenticate headers (point 1); 199-202 build 'Basic realm=\"<realm>\"' (point 2). Alternative: http-basic-auth 7-9 say missing credentials get a 401 with WWW-Authenticate Basic and an optional realm (point 1), with 199-202 for the quoted realm (point 2)."
+    },
+    "n067": {
+      "changes": [
+        {
+          "category": "reads_alone",
+          "group": 0,
+          "replace": [
+            "fastapi/openapi/utils.py:448-448",
+            "fastapi/openapi/utils.py:460-464"
+          ],
+          "with": [
+            "fastapi/openapi/utils.py:413-414",
+            "fastapi/openapi/utils.py:428-429",
+            "fastapi/openapi/utils.py:448-464"
+          ],
+          "reason": "448 'elif' needs its if (413) and its body; 413-414 and 428-429 are the chain's earlier branches (JSON Lines, SSE) with their first lines, 448-464 the branch with its body (merged with 460-464)"
+        },
+        {
+          "category": "reads_alone",
+          "group": 0,
+          "replace": [
+            "fastapi/openapi/utils.py:491-494"
+          ],
+          "with": [
+            "fastapi/openapi/utils.py:491-496"
+          ],
+          "reason": "the parenthesised chain opened at 492 closes at 496"
+        },
+        {
+          "category": "docs_alternative",
+          "group": "new",
+          "with": [
+            "docs/en/docs/advanced/custom-response.md:15",
+            "docs/en/docs/advanced/additional-responses.md:190"
+          ],
+          "reason": "custom-response 15: a response class with no media type gets no documented response format (point 1); additional-responses 190: such a class uses application/json for additional responses with a model (point 2)"
+        }
+      ],
+      "relation": "Gold (AND): the default response's content comes from an if/elif chain: JSON Lines (413-414), SSE (428-429), then 'elif route_response_media_type' (448-464), so a plain Response with no media type gets no content entry (point 1); 491-496 put an additional response's model under route_response_media_type or application/json (point 2). Alternative: custom-response 15 says a response class with no media type gets no documented response format (point 1); additional-responses 190 says such a class uses application/json for additional responses with a model (point 2)."
+    },
+    "n068": {
+      "changes": [
+        {
+          "category": "docs_alternative",
+          "group": "new",
+          "with": [
+            "docs_src/handling_errors/tutorial002.py:11-15",
+            "docs/en/docs/tutorial/handling-errors.md:54-60",
+            "docs/en/docs/tutorial/handling-errors.md:74-78"
+          ],
+          "reason": "54-60: a raised 404 reaches the client as status 404 with {\"detail\": ...} JSON (point 2); 74-78 say custom headers can be added to the HTTP error, and the example passes them (point 1)"
+        }
+      ],
+      "relation": "Gold (AND): the example raises HTTPException with status_code, detail and a headers mapping (point 1); the default handler returns JSON {detail} with the exception's status and headers (point 2). Alternative: the same example with handling-errors 74-78, which say custom headers can be added to the HTTP error (point 1), and 54-60, where the raised 404 reaches the client as status 404 with {\"detail\": \"Item not found\"} (point 2)."
+    },
+    "n070": {
+      "changes": [
+        {
+          "category": "d029_test",
+          "reason": "recorded the search behind the note that a refused handshake is not in the corpus"
+        }
+      ],
+      "checks": [
+        "absence search (D-031): rg -ni 'handshake' fastapi docs/en docs_src pyproject.toml (images excluded) -> only TLS-handshake lines in deployment/https.md; advanced/websockets.md:116 says raising HTTPException makes no sense in a WebSocket and raises WebSocketException instead; no line says an HTTPException from a WebSocket dependency refuses the handshake with 401"
+      ]
+    },
+    "n071": {
+      "changes": [
+        {
+          "category": "reads_alone",
+          "group": 0,
+          "replace": [
+            "fastapi/dependencies/utils.py:1494-1501"
+          ],
+          "with": [
+            "fastapi/dependencies/utils.py:1481-1484",
+            "fastapi/dependencies/utils.py:1494-1501"
+          ],
+          "reason": "1494-1501 are the body of _get_param_aliases, which 991 calls; its def (1481-1483) and docstring (1484, 'in preference order') added"
+        }
+      ],
+      "relation": "AND: _get_param_aliases (1481-1484, pairs 'in preference order') turns AliasChoices into the alias list in declared order (1494-1501); 991-995 pick the first alias in that list that is present in the request (point 1: declared order beats URL order; point 2: a lone second choice is found)."
+    },
+    "n074": {
+      "changes": [
+        {
+          "category": "sufficiency",
+          "group": 0,
+          "replace": [
+            "fastapi/routing.py:1835-1842"
+          ],
+          "with": [
+            "fastapi/routing.py:1835-1846",
+            "fastapi/routing.py:1633-1638"
+          ],
+          "reason": "the copied Mount is returned as the effective route's starlette_route (1843-1846), and an effective route that is not an APIRoute matches through that starlette_route (1633-1638), so requests reach the prefixed Mount (point 1)"
+        },
+        {
+          "category": "sufficiency",
+          "group": 0,
+          "replace": [
+            "fastapi/routing.py:1961-1967"
+          ],
+          "with": [
+            "fastapi/routing.py:1961-1967",
+            "fastapi/routing.py:1656-1659"
+          ],
+          "reason": "1964 asks each effective route; 1656-1659 answer url_path_for from the prefixed starlette_route (point 2)"
+        }
+      ],
+      "relation": "AND: 1835-1846 copy an included Mount with its path rewritten to include the inclusion prefix and return it as the effective route's starlette_route; 1633-1638 match such a non-APIRoute route through that starlette_route, so files are served at the prefixed path (point 1); 1961-1967 resolve url_path_for through the effective routes, and 1656-1659 answer it from the prefixed starlette_route, so the lookup includes the prefix (point 2)."
+    },
+    "n075": {
+      "changes": [
+        {
+          "category": "docs_alternative",
+          "group": "new",
+          "with": [
+            "docs/en/docs/how-to/custom-docs-ui-assets.md:29"
+          ],
+          "reason": "says openapi_url is the URL where the HTML page for the docs gets the OpenAPI schema (both points)"
+        },
+        {
+          "category": "docs_alternative",
+          "group": "new",
+          "with": [
+            "docs/en/docs/how-to/custom-docs-ui-assets.md:155"
+          ],
+          "reason": "the same sentence repeated for the self-hosted assets (n055 pattern: every copy is a full alternative)"
+        }
+      ],
+      "relation": "Gold (single span): the Swagger UI HTML page loads the Swagger script and passes url: '{openapi_url}' to SwaggerUIBundle, so /docs is an HTML page (point 1) whose JavaScript fetches the configured schema URL (point 2). Alternatives: custom-docs-ui-assets 29 and its copy at 155 each say openapi_url is the URL where the HTML page for the docs gets the OpenAPI schema (both points)."
+    },
+    "n076": {
+      "changes": [
+        {
+          "category": "reads_alone",
+          "group": 0,
+          "replace": [
+            "fastapi/routing.py:528-531"
+          ],
+          "with": [
+            "fastapi/routing.py:528-535"
+          ],
+          "reason": "the solve_dependencies( call opened at 528 closes at 535"
+        },
+        {
+          "category": "reads_alone",
+          "group": 0,
+          "replace": [
+            "fastapi/dependencies/utils.py:704-704",
+            "fastapi/dependencies/utils.py:726-728"
+          ],
+          "with": [
+            "fastapi/dependencies/utils.py:671-685",
+            "fastapi/dependencies/utils.py:704-707",
+            "fastapi/dependencies/utils.py:726-737"
+          ],
+          "reason": "704-728 and 796-806 are inside solve_dependencies, which 528 and 726 call: its def (671-685) added; 704 'for' needs its body (705-707, which set use_sub_dependant); the recursive call opened at 726 closes at 737"
+        },
+        {
+          "category": "d029_test",
+          "reason": "recorded the search behind the note that request.json() returning the cached parse is not in the corpus"
+        }
+      ],
+      "relation": "AND: 483-486 parse a JSON body with request.json() before anything else; 528-535 pass that parsed body into solve_dependencies (point 1); in solve_dependencies (671-685), 704-707 and 726-737 solve each sub-dependency first, recursively, and 796-806 validate the endpoint's body params afterwards (point 2).",
+      "checks": [
+        "absence search (D-031): rg -n 'request\\.json\\(\\)' docs/en -> 0 lines; rg -n '_json\\s*=|self\\._json' fastapi -> 0 lines; no corpus line says a later request.json() returns the cached parse"
+      ]
+    },
+    "n077": {
+      "changes": [
+        {
+          "category": "d029_test",
+          "reason": "recorded the search behind the D-029 note that no line says OpenAPI shows the alias"
+        }
+      ],
+      "checks": [
+        "absence search (D-031): rg -n 'alias' docs/en/docs, filtered for openapi|in the docs|documentation|schema -> release-notes.md:5843 (a fix for repeated alias names missing from OpenAPI), header-param-models.md:76 (header models), query-param-models.md:74 (shared names listed once); none says a query-model field's alias is the name OpenAPI documents"
+      ]
+    },
+    "q01": {
+      "changes": [
+        {
+          "category": "docs_alternative",
+          "group": "new",
+          "with": [
+            "docs/en/docs/advanced/request-body-limits.md:43"
+          ],
+          "reason": "says each form setting inherits independently, so a path operation overrides just the limits it sets (both points)"
+        },
+        {
+          "category": "d029_test",
+          "reason": "test_q01_endpoint_override_keeps_inherited_field_limit now also asserts that the endpoint's max_files=10 wins over the router's 5 (D-032: our test asserts every clause)"
+        }
+      ],
+      "relation": "Gold (AND): 465-468 parse the form with limits from _resolve_form_limits(inherited scope, endpoint form_limits); 953-957 merge as {**inherited, **overrides}, so only keys the endpoint supplies replace inherited ones (point 2) and the inherited field limit stays (point 1). Alternative: request-body-limits 43 says each form setting inherits independently, so a path operation can override just the limits it needs (both points).",
+      "checks": [
+        "our test (D-032): two text fields to /override-files-only get 400 (inherited max_fields=1); 6 files reach /upload-override (endpoint max_files=10 replaces the router's 5) and 11 get 400; 6 files to /upload-inherited get 400",
+        "upstream, supporting only: tests/test_form_limits.py::test_nested_and_reused_router_limits passes on the pin (line 27: the endpoint's max_part_size=3 overrides the app's 1)"
+      ]
+    },
+    "q02": {
+      "changes": [
+        {
+          "category": "reads_alone",
+          "group": 0,
+          "replace": [
+            "fastapi/applications.py:1166-1168"
+          ],
+          "with": [
+            "fastapi/applications.py:1166-1169"
+          ],
+          "reason": "the span ended on the nested header 'async def swagger_ui_html(req: Request) -> HTMLResponse:'; its first body line (1169) added"
+        },
+        {
+          "category": "docs_alternative",
+          "group": "new",
+          "with": [
+            "docs/en/docs/tutorial/metadata.md:105",
+            "docs/en/docs/tutorial/metadata.md:111-113"
+          ],
+          "reason": "105: openapi_url=None also disables the documentation user interfaces (point 1); 111-113: Swagger UI is served at docs_url and disabled with docs_url=None, so it needs both (point 2)"
+        },
+        {
+          "category": "d029_test",
+          "reason": "test_q02_no_openapi_url_means_no_swagger_ui now also asserts that with both URLs set the same docs_url serves the page, so the 'both' clause is tested"
+        }
+      ],
+      "relation": "Gold (AND): 1166-1169 define the Swagger UI handler only when both openapi_url and docs_url are set (point 2); 1182, inside that block, registers it at docs_url, so with openapi_url=None it is not registered (point 1). Alternative: metadata 105 says openapi_url=None also disables the documentation user interfaces (point 1), and 111-113 say Swagger UI is served at docs_url and disabled with docs_url=None, so it needs both (point 2)."
+    },
+    "q03": {
+      "changes": [
+        {
+          "category": "reads_alone",
+          "group": 0,
+          "replace": [
+            "fastapi/dependencies/utils.py:708-724",
+            "fastapi/dependencies/utils.py:726-728"
+          ],
+          "with": [
+            "fastapi/dependencies/utils.py:671-685",
+            "fastapi/dependencies/utils.py:708-737"
+          ],
+          "reason": "708-728 are inside solve_dependencies, whose recursive call at 726 needs its def (671-685); that call closes at 737; merged (725 is blank)"
+        },
+        {
+          "category": "sufficiency",
+          "group": 0,
+          "replace": [
+            "fastapi/dependencies/utils.py:708-737"
+          ],
+          "with": [
+            "fastapi/dependencies/utils.py:704-737"
+          ],
+          "reason": "704-707: the loop over dependant.dependencies that the override sits in, which is how the replacement's own dependencies (appended at 367) get solved"
+        },
+        {
+          "category": "reads_alone",
+          "group": 0,
+          "replace": [
+            "fastapi/dependencies/utils.py:305-305"
+          ],
+          "with": [
+            "fastapi/dependencies/utils.py:305-315"
+          ],
+          "reason": "the get_dependant( signature opened at 305 closes at 315"
+        },
+        {
+          "category": "reads_alone",
+          "group": 0,
+          "replace": [
+            "fastapi/dependencies/utils.py:328-337"
+          ],
+          "with": [
+            "fastapi/dependencies/utils.py:328-338"
+          ],
+          "reason": "337 'if param_details.depends is not None:' needs its body (338)"
+        },
+        {
+          "category": "sufficiency",
+          "group": 0,
+          "replace": [
+            "fastapi/dependencies/utils.py:328-338"
+          ],
+          "with": [
+            "fastapi/dependencies/utils.py:328-338",
+            "fastapi/dependencies/utils.py:357-367"
+          ],
+          "reason": "357-367 build each Depends parameter's sub-dependant and append it to dependant.dependencies, the list 704 loops over; no gold line said where the Depends parameters go"
+        }
+      ],
+      "relation": "AND: in solve_dependencies (671-685), 704-737 loop over the dependant's dependencies, look up the override, build a new dependant with get_dependant(call=replacement) and solve it recursively (point 1); get_dependant (305-315) reads the replacement's signature and walks its parameters (328-338), building a sub-dependant for each Depends and appending it to dependant.dependencies (357-367), which the recursive call then solves (point 2)."
+    },
+    "q04": {
+      "changes": [
+        {
+          "category": "reads_alone",
+          "group": 0,
+          "replace": [
+            "fastapi/dependencies/utils.py:746-748"
+          ],
+          "with": [
+            "fastapi/dependencies/utils.py:746-747"
+          ],
+          "reason": "748 opened a bracket (closed at 750) and 748-750 is the generator branch's elif header, whose body (751-759) the span does not show; 748 only said that another branch exists, so it is dropped: 746-747 (reuse when cached) and 766-768 (the call) carry point 1"
+        },
+        {
+          "category": "docs_alternative",
+          "group": "new",
+          "with": [
+            "docs/en/docs/tutorial/dependencies/sub-dependencies.md:63",
+            "fastapi/dependencies/utils.py:774-775"
+          ],
+          "reason": "sub-dependencies 63: use_cache=False calls the dependency at every step instead of using the cached value (point 1); 774-775 are the gold's point-2 lines"
+        }
+      ],
+      "relation": "Gold (AND): 746-747 reuse the cached value only when use_cache is set and the key exists; 766-768, the last branch of that if/elif chain, call the dependency, so a use_cache=False use is called again (point 1); 774-775 write to the cache only when the key is absent, so the existing entry is kept (point 2). Alternative: sub-dependencies 63 says use_cache=False calls the dependency at every step instead of using the cached value (point 1), with 774-775 (point 2)."
+    },
+    "q06": {
+      "changes": [
+        {
+          "category": "reads_alone",
+          "group": 0,
+          "replace": [
+            "fastapi/routing.py:489-494"
+          ],
+          "with": [
+            "fastapi/routing.py:489-504"
+          ],
+          "reason": "the RequestValidationError([{ call opened at 490-492 closes at 502; 503-504 raise it (Onur: 489-504); the specific 'except json.JSONDecodeError' reads alone, so the try at 461 is not pulled in"
+        }
+      ],
+      "relation": "Single span: on json.JSONDecodeError FastAPI builds and raises a RequestValidationError with type json_invalid (point 1) and loc (\"body\", e.pos), the parser's character offset (point 2)."
+    },
+    "q07": {
+      "changes": [
+        {
+          "category": "reads_alone",
+          "group": 0,
+          "replace": [
+            "fastapi/routing.py:767-771"
+          ],
+          "with": [
+            "fastapi/routing.py:767-774"
+          ],
+          "reason": "771 'else:' needs its body (772-774)"
+        },
+        {
+          "category": "reads_alone",
+          "group": 0,
+          "replace": [
+            "fastapi/routing.py:783-784"
+          ],
+          "with": [
+            "fastapi/routing.py:783-796"
+          ],
+          "reason": "the serialize_response( call opened at 784 closes at 796"
+        },
+        {
+          "category": "sufficiency",
+          "reason": "785 field=response_field, now inside 783-796, is the gold line that names the response model whose serialization a returned Response skips (the Phase 1 Sufficient failure)"
+        },
+        {
+          "category": "docs_alternative",
+          "group": "new",
+          "with": [
+            "docs/en/docs/advanced/custom-response.md:7",
+            "fastapi/routing.py:767-770"
+          ],
+          "reason": "custom-response 7: a returned Response is not converted even when a response_model is declared (point 1); 767-770 are the gold's point-2 lines"
+        }
+      ],
+      "relation": "Gold (AND): 767-770 use a returned Response as is and attach the collected background tasks only when it has none (point 2); 771-774 and 783-796 show that only the else branch runs serialize_response with field=response_field, the response model, so a returned Response skips it (point 1). Alternative: custom-response 7 says a returned Response is not converted even with a response_model (point 1), with 767-770 (point 2)."
+    },
+    "q08": {
+      "changes": [
+        {
+          "category": "docs_alternative",
+          "group": "new",
+          "with": [
+            "docs/en/docs/release-notes.md:5879"
+          ],
+          "reason": "says setting status_code to 204 removes the body from the response (the only point)"
+        }
+      ],
+      "relation": "Gold (AND): routing 805-806 clear the body when the status code does not allow one; utils 26 + 39-40 say 204 does not allow a body. Together: an empty body (point 1). Alternative: release-notes 5879 says status_code 204 removes the body from the response."
+    },
+    "q11": {
+      "changes": [
+        {
+          "category": "d029_test",
+          "reason": "new test test_q11_limit_stops_reading_and_413_only_before_response_starts asserts both clauses of point 2 (reading stops; 413 only before the response starts); verification.ref joins it to the old test with ' + ' (Onur, 2026-12-12)"
+        }
+      ],
+      "checks": [
+        "our tests (D-032): test_q11_chunked_upload_over_limit_gets_413 + test_q11_limit_stops_reading_and_413_only_before_response_starts: read-first gets 413 {\"detail\": \"Content Too Large\"} and the body iterator stops after [b'123', b'456']; start-first keeps its started 200 with an empty body, reading stops at the same chunk, and the server raises RuntimeError('... response already started') caused by the 413",
+        "upstream, supporting only: tests/test_request_body_limits.py::test_limit_stops_consumption_before_endpoint passes on the pin (stream.consumed == [b'123', b'456'])"
+      ]
+    }
+  }
+}
