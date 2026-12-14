@@ -4,6 +4,7 @@
 
 **Ask questions about a code repository and get answers that cite `[path:line]`.**<br>.
 
+[![ci](https://github.com/mefut/codebase-assistant/actions/workflows/ci.yml/badge.svg)](https://github.com/mefut/codebase-assistant/actions/workflows/ci.yml)
 ![python](https://img.shields.io/badge/python-3.12-3776ab?style=flat-square)
 ![uv](https://img.shields.io/badge/packaged%20with-uv-de5fe9?style=flat-square)
 ![ruff](https://img.shields.io/badge/lint-ruff-d7ff64?style=flat-square)
@@ -26,9 +27,7 @@ Underneath, a code agent will search the repo step by step with grep-style tools
 
 ## Current state
 
-Layer 1 (repository Q&A) is in progress. The retrieval pipeline below works end to end on a fixed evaluation set: 95 questions about FastAPI 0.165.0. FastAPI is only the test corpus. Two things don't work yet:
-- asking your own question from the command line, because `scripts/pilot.py` answers only the questions in `evals/`;
-- pointing it at another repository, because the corpus path and the prompts still name FastAPI. That's planned for Layer 2.
+Layer 1 (repository Q&A) is in progress. The retrieval pipeline below works end to end on a fixed evaluation set of 95 questions about FastAPI 0.165.0, and `scripts/ask.py` answers your own question about the same version. FastAPI is only the test corpus. One thing doesn't work yet: pointing it at another repository, because the corpus path and the prompts still name FastAPI. That's planned for Layer 2.
 
 Why FastAPI 0.165.0 chosen for L1: It combines source code, prose documentation, and runnable examples in one repository, has active Stack Overflow and GitHub Discussions threads for real-user phrasing, and allows every reference answer to be verified by a pytest test against the pinned tag. It also contains realistic retrieval noise—duplicate method docstrings, long release notes, and SVG files—that forces the pipeline to handle crowding and filtering before moving to unseen repositories in Layer 2.
 
@@ -52,7 +51,7 @@ flowchart LR
 
   M["<b>4. Merge</b><br/>one pool, only exact duplicates removed"]
   R["<b>5. Rerank</b><br/>jina-reranker-m0 scores each candidate · cached on disk"]
-  D["<b>6. Dedupe + select</b><br/>drop candidates overlapping a better one · keep top k (8 or 12)"]
+  D["<b>6. Dedupe + select</b><br/>drop candidates fully inside a better one · keep top k (8 or 12)"]
   A["<b>7. Answer</b><br/>LLM answers from these lines only<br/>cites [path:line] · says so when the lines don't cover it"]
 
   Q --> P --> RG --> M
@@ -72,7 +71,7 @@ flowchart LR
    - The 8 chunks closest to the question are kept.
 4. **Merge.** Both lists go into one pool, and only exact duplicates are removed. Overlapping candidates stay in, and the reranker chooses between them.
 5. **Rerank.** `jina-reranker-m0` (API) scores each candidate against the question. Responses are cached on disk, so a repeated run makes no API calls.
-6. **Dedupe and select.** The list is walked best first, and a candidate that shares a line with one already kept is dropped. The first k go to the model.
+6. **Dedupe and select.** The list is walked best first, and a candidate whose lines all sit inside one already kept is dropped. A partial overlap stays in. The first k go to the model.
 7. **Answer.** The model answers from those lines only, in at most 5 sentences, citing `[path:line]`. If the lines don't contain the answer, it says the repository doesn't cover it and adds nothing else.
 
 For every question, `scripts/eval_hybrid.py` records where the gold lines rank after each stage, plus timings, token counts and API calls. A wrong answer can then be traced to the stage that lost the evidence.
@@ -81,15 +80,38 @@ For every question, `scripts/eval_hybrid.py` records where the gold lines rank a
 
 **Retrieval:** where the gold lines (the lines that prove the answer) end up, across 85 answerable questions.
 
-| Stage | Questions |
-|---|---|
-| In the reranker's candidate pool | 76 / 85 |
-| In the top 8 sent to the model | 66 / 85 (questions from real users: 12 / 20) |
-| In the top 12 | 69 / 85 |
+| Stage | Baseline | Dedupe fix |
+|---|---|---|
+| In the reranker's candidate pool | 75 / 85 | 75 / 85 |
+| In the top 8 sent to the model | 65 / 85 (real users: 10 / 20) | 66 / 85 (real users: 10 / 20) |
+| In the top 12 | 68 / 85 | 69 / 85 |
 
-These are development numbers: all 85 questions were used while tuning, so they are optimistic. A gold-line overlap also doesn't guarantee the snippet contains enough to answer the question; the end-to-end grades measure that. A separate, independently checked holdout set is planned for any final claim.
+Scored against the frozen, audited gold (v2.1). Retrieval: ripgrep 32 + vector 8, `jina-reranker-m0`.
+
+The dedupe fix addresses one measured failure. The old rule dropped any candidate sharing a single line with a better one. On one question (n041), that threw away the only chunk holding the gold lines. Keeping partial overlaps recovers it. One question is within noise, and the fix costs about 10% more lines in the top 8.
+
+On the original, unaudited gold (v1), the baseline scored pool 76 / 85, top 8 66 / 85 (real users 12 / 20) and top 12 69 / 85. These are reported once for comparison.
+
+These are development numbers: all 85 questions were used while tuning, so they are optimistic. There is no FastAPI holdout set; generalisation will be tested on unseen repositories in Layer 2. A gold-line overlap also doesn't guarantee the snippet contains enough to answer the question; the end-to-end grades measure that.
 
 **End to end:** not graded yet.
+
+**Example output** (ungraded illustrations). One cited answer from `scripts/ask.py`:
+
+```text
+$ uv run python scripts/ask.py "How does redirect_slashes work?"
+When `redirect_slashes` is enabled and an HTTP request targets a non-root path, FastAPI toggles the trailing slash: it removes a trailing `/` if present, or appends one if absent [fastapi/routing.py:2945-2951]. The FastAPI application passes the `redirect_slashes` setting to its internal `APIRouter` [fastapi/applications.py:1008-1010], which forwards it to the parent router class [fastapi/routing.py:2714-2716]. This allows slash redirection to be disabled globally at the app level.
+
+Retrieved (top 8 after reranking; * = cited):
+ * fastapi/routing.py:2941-2951
+ * fastapi/routing.py:2711-2721
+ * fastapi/applications.py:1005-1015
+   (5 uncited snippets not shown)
+```
+
+The citations hold, but the answer leaves out that the redirect happens only when the toggled path matches a route (`fastapi/routing.py:2952-2954`). That is the kind of gap the end-to-end grades check.
+
+One refusal on a question that is unanswerable by design (q15, run `20261208-180552`): *"How do I enable FastAPI's built-in admin panel for managing my database models?"* gets `The repository does not cover it.`
 
 **Pilot** (15 questions, earlier one-shot keyword-search version, reasoning on):
 - Correct: 11 of 15 with retrieval, 10 of 15 answering from memory.
@@ -106,7 +128,7 @@ These are development numbers: all 85 questions were used while tuning, so they 
 - GitHub Discussions: 6;
 - hand-written: 23, including the 10 unanswerable.
 
-**Answer key.** Each question has a reference answer, required points and gold lines. Each reference answer is checked by a test that runs against the pinned FastAPI: 97 tests in `evals/verify/`.
+**Answer key.** Each question has a reference answer, required points and gold lines. Each reference answer is checked by a test that runs against the pinned FastAPI: 98 tests in `evals/verify/`, run in CI.
 
 **Grading.**
 - An answer is correct only if it states every required point and contradicts none.
@@ -116,7 +138,7 @@ These are development numbers: all 85 questions were used while tuning, so they 
 - Before the full runs are graded, a human calibration round checks the rubric.
 
 **Limits.**
-- No frozen test split yet.
+- No holdout split for FastAPI: every number is a development number.
 - The answer model is free, and its outputs vary slightly between runs.
 - Differences of 1–3 questions out of 85 are within noise.
 - One corpus so far.
@@ -125,9 +147,10 @@ These are development numbers: all 85 questions were used while tuning, so they 
 
 You need:
 - [uv](https://docs.astral.sh/uv/) and [ripgrep](https://github.com/BurntSushi/ripgrep);
-- `OPENROUTER_API_KEY` and `JINA_API_KEY` in `.env` (see `.env.example`).
+- your own `OPENROUTER_API_KEY` and `JINA_API_KEY`, in the environment or in `.env` (see `.env.example`);
+- the FastAPI 0.165.0 clone and a local index, both built by the commands below.
 
-A GPU speeds up building the embedding index.
+A GPU speeds up building the embedding index. `uv.lock` pins CUDA PyTorch (`torch 2.11.0+cu128`) with wheels for Linux and Windows only, none for macOS.
 
 ```bash
 git clone --branch 0.165.0 --depth 1 https://github.com/fastapi/fastapi data/fastapi
@@ -137,6 +160,7 @@ uv sync
 | Command | What it does |
 |---|---|
 | `uv run python scripts/build_index.py` | Build the vector index |
+| `uv run python scripts/ask.py "your question"` | Answer one question about FastAPI 0.165.0 with citations; writes no files |
 | `uv run python scripts/eval_hybrid.py` | Retrieval eval with a per-stage trace; `--grid` prints pool recall at 16 settings |
 | `uv run python scripts/pilot.py --top-k 8` | Answer the 95 evaluation questions; `--ids q02` runs one |
 | `uv run python scripts/grade.py evals/runs/<run>.jsonl` | Grade a run |

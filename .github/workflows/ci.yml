@@ -1,0 +1,39 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+      - run: uvx ruff@0.17.6 check .
+      - run: uvx ruff@0.17.6 format --check .
+
+  unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+      - run: uv run --isolated --no-project --python 3.12 --with pytest --with numpy pytest tests -q
+        env:
+          PYTHONPATH: src
+
+  answer-key:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+      - name: Clone pinned FastAPI 0.165.0
+        run: |
+          git clone --depth 1 --branch 0.165.0 https://github.com/fastapi/fastapi.git data/fastapi
+          test "$(git -C data/fastapi rev-parse --short=7 HEAD)" = "05e6df7"
+      - run: uv run --no-project --python 3.12 --with ./data/fastapi --with pytest --with httpx --with python-multipart pytest evals/verify -q
