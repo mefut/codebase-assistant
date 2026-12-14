@@ -124,15 +124,16 @@ def merge_candidates(rg_snippets: list[Snippet], vector_chunks: list[Chunk]) -> 
 
 def dedupe_ranked(ranked: list[Snippet], top_k: int = 8) -> list[Snippet]:
     """Walk the reranked list best-first, keep a snippet unless an already kept one
-    overlaps it (same path, any shared line), stop at top_k.
+    fully contains it (same path, every line already shown), stop at top_k.
+    A partial overlap is kept: dropping it lost gold that the kept snippet did not show (n041).
     """
     kept: list[Snippet] = []
     for s in ranked:
-        overlaps = any(
-            k.path == s.path and not (s.end_line < k.start_line or s.start_line > k.end_line)
+        contained = any(
+            k.path == s.path and k.start_line <= s.start_line and k.end_line >= s.end_line
             for k in kept
         )
-        if not overlaps:
+        if not contained:
             kept.append(s)
             if len(kept) == top_k:
                 break

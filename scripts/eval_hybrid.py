@@ -173,7 +173,7 @@ def main() -> None:
         "index_meta": index.meta,
         "max_line_chars": MAX_LINE_CHARS,
         "max_snippet_chars": MAX_SNIPPET_CHARS,
-        "merge": "keep both, dedupe overlaps after rerank",
+        "merge": "keep both; after rerank drop a snippet fully contained in a higher-ranked one",
         "labels": True,
         "rg_k": args.rg,
         "vec_k": args.vec,
@@ -205,7 +205,7 @@ def main() -> None:
             splits0 = reranker.splits
             error = None
             t = time.perf_counter()
-            try:  # rerank + dedupe_ranked (keeps the best-scoring of overlapping texts)
+            try:
                 scores, ranked_snips = retriever.rank(questions[rid]["question"], p)
             except Exception as e:  # keep the trace; the summary counts errors
                 scores, error = [float("nan")] * len(p), f"{type(e).__name__}: {e}"[:300]
