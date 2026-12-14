@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.4.2
       - run: uvx ruff@0.17.6 check .
       - run: uvx ruff@0.17.6 format --check .
 
@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.4.2
       - run: uv run --isolated --no-project --python 3.12 --with pytest --with numpy pytest tests -q
         env:
           PYTHONPATH: src
@@ -31,7 +31,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.4.2
       - name: Clone pinned FastAPI 0.165.0
         run: |
           git clone --depth 1 --branch 0.165.0 https://github.com/fastapi/fastapi.git data/fastapi
